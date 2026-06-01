@@ -1,0 +1,146 @@
+{# ─────────────────────────────────────────────────────────────────────────────
+   REPLACE the stub finances card in shared/dashboard.html with this block.
+   
+   In the view (main.py dashboard route), pass these to the template:
+   
+     from app.models import DojoFinance
+     
+     # inside dashboard():
+     finance_entries = []
+     if current_user.is_director:
+         finance_entries = (
+             DojoFinance.query
+             .filter_by(tenant_id=current_user.tenant_id)
+             .order_by(DojoFinance.period.desc())
+             .limit(6)         # last 6 months on the dashboard card
+             .all()
+         )
+         total_income   = sum(e.income   for e in finance_entries)
+         total_expenses = sum(e.expenses for e in finance_entries)
+         finance_balance = total_income - total_expenses
+     else:
+         total_income = total_expenses = finance_balance = 0
+     
+     return render_template("shared/dashboard.html",
+         ...,
+         finance_entries=finance_entries,
+         finance_balance=finance_balance,
+         finance_total_income=total_income,
+         finance_total_expenses=total_expenses,
+     )
+   ───────────────────────────────────────────────────────────────────────────── #}
+
+{% if current_user.is_director %}
+<section class="dashboard-card finances-card">
+  <div class="card-header">
+    <h2>💰 {{ _('Dojo Finances') }}</h2>
+    <span class="badge badge-director">{{ _('Director') }}</span>
+  </div>
+
+  {% if finance_entries %}
+
+    {# Summary strip #}
+    <div class="finance-strip">
+      <div class="finance-strip-stat">
+        <span class="strip-label">{{ _('Income') }} ({{ _('last') }} {{ finance_entries|length }}mo)</span>
+        <span class="strip-value income">€{{ "%.2f"|format(finance_total_income) }}</span>
+      </div>
+      <div class="finance-strip-stat">
+        <span class="strip-label">{{ _('Expenses') }}</span>
+        <span class="strip-value expenses">€{{ "%.2f"|format(finance_total_expenses) }}</span>
+      </div>
+      <div class="finance-strip-stat">
+        <span class="strip-label">{{ _('Net Balance') }}</span>
+        <span class="strip-value {{ 'positive' if finance_balance >= 0 else 'negative' }}">
+          {{ "+" if finance_balance >= 0 else "" }}€{{ "%.2f"|format(finance_balance) }}
+        </span>
+      </div>
+    </div>
+
+    {# Recent entries mini-table #}
+    <ul class="finance-mini-list">
+      {% for entry in finance_entries[:4] %}
+      <li class="finance-mini-row">
+        <span class="finance-mini-period">{{ entry.period }}</span>
+        <span class="finance-mini-balance {{ 'positive' if entry.balance >= 0 else 'negative' }}">
+          {{ "+" if entry.balance >= 0 else "" }}€{{ "%.2f"|format(entry.balance) }}
+        </span>
+      </li>
+      {% endfor %}
+    </ul>
+
+    <div class="card-footer-actions">
+      <a href="{{ url_for('admin.finances_list') }}" class="btn btn-sm">{{ _('Full Finance Tab') }}</a>
+      <a href="{{ url_for('admin.finance_new') }}"   class="btn btn-sm btn-primary">+ {{ _('Add Entry') }}</a>
+    </div>
+
+  {% else %}
+
+    {# Empty state — first time director lands here #}
+    <p class="text-muted">{{ _('No financial data this month yet.') }}</p>
+    <a href="{{ url_for('admin.finance_new') }}" class="btn btn-primary">{{ _('Add first entry') }}</a>
+
+  {% endif %}
+</section>
+{% endif %}
+
+{# ── Styles — merge into base.html <style> block ─────────────────────────── #}
+<style>
+  /* Director card gold border (matches existing stub style) */
+  .finances-card {
+    border: 2px solid #c9a227;
+  }
+  .finances-card .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: var(--space-sm);
+  }
+  .finances-card .card-header h2 { margin: 0; }
+
+  /* Summary strip */
+  .finance-strip {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-sm);
+    margin-bottom: var(--space-sm);
+    text-align: center;
+  }
+  @media (max-width: 480px) {
+    .finance-strip { grid-template-columns: 1fr; text-align: left; }
+  }
+  .finance-strip-stat { display: flex; flex-direction: column; gap: 2px; }
+  .strip-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--text-muted); }
+  .strip-value { font-size: 1.1rem; font-weight: 700; }
+
+  /* Colour tokens (reuse across page) */
+  .income   { color: var(--color-success, #2e7d32); }
+  .expenses { color: var(--color-danger,  #c62828); }
+  .positive { color: var(--color-success, #2e7d32); }
+  .negative { color: var(--color-danger,  #c62828); }
+
+  /* Mini list */
+  .finance-mini-list {
+    list-style: none;
+    margin: 0 0 var(--space-sm);
+    padding: 0;
+    border-top: 1px solid var(--border-color);
+  }
+  .finance-mini-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border-color);
+    font-size: 0.9rem;
+  }
+  .finance-mini-period { color: var(--text-primary); font-weight: 500; }
+
+  /* Card footer */
+  .card-footer-actions {
+    display: flex;
+    gap: var(--space-xs);
+    flex-wrap: wrap;
+    margin-top: var(--space-sm);
+  }
+</style>

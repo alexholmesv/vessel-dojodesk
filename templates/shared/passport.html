@@ -1,0 +1,39 @@
+{% extends "shared/base.html" %}
+
+{% block title %}{% if is_hdki %}{{ _('HDKI Passport') }}{% else %}{{ _('Past Events') }}{% endif %}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>{% if is_hdki %}🥋 {{ _('HDKI Passport') }}{% else %}📅 {{ _('Past Events') }}{% endif %}</h1>
+  <div class="page-header-actions">
+    {% if regs %}
+      <a href="{{ url_for('main.passport', format='csv') }}" class="btn btn-secondary btn-sm">⬇ CSV</a>
+    {% endif %}
+    <a href="{{ url_for('main.dashboard') }}" class="btn btn-secondary btn-sm">← {{ _('Back') }}</a>
+  </div>
+</div>
+
+<div class="card">
+  {% if regs %}
+    {% for reg in regs %}
+    <div style="padding:var(--space-sm) var(--space-md); border-bottom:1px solid var(--border);">
+      <div style="font-weight:600; font-size:.9rem;">{{ reg.event.title }}</div>
+      <div style="font-size:.8rem; color:var(--gray-600);">
+        {{ reg.event.event_date.strftime('%d %b %Y') }}
+        {% if reg.event.location %} · 📍 {{ reg.event.location }}{% endif %}
+      </div>
+      {% if reg.attendance_confirmer %}
+        <div style="font-size:.75rem; color:var(--text-muted);">{{ _('Recorded by') }} {{ reg.attendance_confirmer.full_name }}</div>
+      {% endif %}
+    </div>
+    {% endfor %}
+    <div style="padding:var(--space-sm) var(--space-md); font-size:.8rem; color:var(--text-muted);">
+      {{ regs | length }} {{ _('Events attended') | lower }}
+    </div>
+  {% else %}
+    <div class="card-body">
+      <p class="text-muted">{{ _('No events recorded yet.') }}</p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

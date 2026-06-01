@@ -1,0 +1,140 @@
+{% extends "shared/base.html" %}
+
+{% block title %}{{ _('Privacy Policy') }}{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width:760px; padding-top:var(--space-xl); padding-bottom:var(--space-xl);">
+
+  <h1 style="font-family:var(--font-display); font-size:1.8rem; margin-bottom:var(--space-sm);">{{ _('Privacy Policy') }}</h1>
+  <p class="text-muted" style="margin-bottom:var(--space-xl);">{{ _('Last updated: May 2026') }}</p>
+
+  <div class="card">
+    <div class="card-body" style="line-height:1.8;">
+
+      <h2 style="font-size:1.1rem; margin-bottom:var(--space-sm);">1. {{ _('Who is responsible for your data') }}</h2>
+      <p>
+        {{ _('Your personal data is controlled by') }} <strong>[DOJO LEGAL NAME]</strong>,
+        {{ _('the operator of this DojoDesk platform. For any questions about how your data is handled, or to exercise your rights, contact us at:') }}
+        <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>.
+      </p>
+      <p style="margin-top:var(--space-md); padding:var(--space-md); background:var(--red-light); border-radius:var(--radius-sm); font-size:.875rem; color:var(--red-dark);">
+        ⚠️ {{ _('Action required before launch: replace [DOJO LEGAL NAME] with your registered legal name, and ensure contact_email is set in your Tenant record.') }}
+      </p>
+
+      <hr style="border:none; border-top:1px solid var(--border); margin:var(--space-lg) 0;">
+
+      <h2 style="font-size:1.1rem; margin-bottom:var(--space-sm);">2. {{ _('What personal data we collect') }}</h2>
+      <p>{{ _('We collect and store the following categories of personal data:') }}</p>
+      <table style="width:100%; border-collapse:collapse; font-size:.9rem; margin-top:var(--space-sm);">
+        <thead>
+          <tr style="background:var(--gray-100);">
+            <th style="text-align:left; padding:8px 12px; border:1px solid var(--border);">{{ _('Data') }}</th>
+            <th style="text-align:left; padding:8px 12px; border:1px solid var(--border);">{{ _('Purpose') }}</th>
+            <th style="text-align:left; padding:8px 12px; border:1px solid var(--border);">{{ _('Legal basis') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="padding:8px 12px; border:1px solid var(--border);">{{ _('Name, email address') }}</td>
+            <td style="padding:8px 12px; border:1px solid var(--border);">{{ _('Account creation and identification') }}</td>
+            <td style="padding:8px 12px; border:1px solid var(--border);">{{ _('Contract (Art. 6(1)(b))') }}</td>
+          </tr>
+          <tr style="background:var(--gray-50);">
+            <td style="padding:8px 12px; border:1px solid var(--border);">{{ _('Date of birth') }}</td>
+            <td style="padding:8px 12px; border:1px solid var(--border);">{{ _('Age verification, grading records') }}</td>
+            <td style="padding:8px 12px; border:1px solid var(--border);">{{ _('Legitimate interest (Art. 6(1)(f))') }}</td>
+          </tr>
+          <tr>
+            <td style="padding:8px 12px; border:1px solid var(--border);">{{ _('Phone number, home address') }}</td>
+            <td style="padding:8px 12px; border:1px solid var(--border);">{{ _('Member contact for dojo administration') }}</td>
+            <td style="padding:8px 12px; border:1px solid var(--border);">{{ _('Consent (Art. 6(1)(a))') }}</td>
+          </tr>
+          <tr style="background:var(--gray-50);">
+            <td style="padding:8px 12px; border:1px solid var(--border);">{{ _('Emergency contact name and phone') }}</td>
+            <td style="padding:8px 12px; border:1px solid var(--border);">{{ _('Safety during training and events') }}</td>
+            <td style="padding:8px 12px; border:1px solid var(--border);">{{ _('Legitimate interest (Art. 6(1)(f))') }}</td>
+          </tr>
+          <tr>
+            <td style="padding:8px 12px; border:1px solid var(--border);">{{ _('Grade and diploma records') }}</td>
+            <td style="padding:8px 12px; border:1px solid var(--border);">{{ _('Martial arts progression tracking') }}</td>
+            <td style="padding:8px 12px; border:1px solid var(--border);">{{ _('Contract (Art. 6(1)(b))') }}</td>
+          </tr>
+          <tr style="background:var(--gray-50);">
+            <td style="padding:8px 12px; border:1px solid var(--border);">{{ _('Profile photo') }}</td>
+            <td style="padding:8px 12px; border:1px solid var(--border);">{{ _('Member identification within the dojo') }}</td>
+            <td style="padding:8px 12px; border:1px solid var(--border);">{{ _('Consent (Art. 6(1)(a))') }}</td>
+          </tr>
+          <tr>
+            <td style="padding:8px 12px; border:1px solid var(--border);">{{ _('Event attendance and RSVP records') }}</td>
+            <td style="padding:8px 12px; border:1px solid var(--border);">{{ _('Event management and participation history') }}</td>
+            <td style="padding:8px 12px; border:1px solid var(--border);">{{ _('Contract (Art. 6(1)(b))') }}</td>
+          </tr>
+          <tr style="background:var(--gray-50);">
+            <td style="padding:8px 12px; border:1px solid var(--border);">{{ _('Payment status') }}</td>
+            <td style="padding:8px 12px; border:1px solid var(--border);">{{ _('Membership fee and event fee administration') }}</td>
+            <td style="padding:8px 12px; border:1px solid var(--border);">{{ _('Contract (Art. 6(1)(b))') }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p style="margin-top:var(--space-sm); font-size:.85rem; color:var(--text-muted);">
+        {{ _('Fields marked optional in your profile are only stored if you choose to provide them.') }}
+      </p>
+
+      <hr style="border:none; border-top:1px solid var(--border); margin:var(--space-lg) 0;">
+
+      <h2 style="font-size:1.1rem; margin-bottom:var(--space-sm);">3. {{ _('How long we keep your data') }}</h2>
+      <ul style="padding-left:var(--space-lg); margin-top:var(--space-sm);">
+        <li style="margin-bottom:var(--space-sm);"><strong>{{ _('Active members:') }}</strong> {{ _('your data is kept for as long as your membership is active.') }}</li>
+        <li style="margin-bottom:var(--space-sm);"><strong>{{ _('Inactive members:') }}</strong> {{ _('personal profile data is anonymised within 2 years of your last active membership date, unless you request earlier erasure.') }}</li>
+        <li><strong>{{ _('Financial records:') }}</strong> {{ _('retained for 7 years to comply with Spanish tax obligations (Ley General Tributaria), then anonymised so they cannot be linked back to you.') }}</li>
+      </ul>
+
+      <hr style="border:none; border-top:1px solid var(--border); margin:var(--space-lg) 0;">
+
+      <h2 style="font-size:1.1rem; margin-bottom:var(--space-sm);">4. {{ _('Who we share your data with') }}</h2>
+      <p>{{ _('We do not sell your personal data. We share it only with:') }}</p>
+      <ul style="padding-left:var(--space-lg); margin-top:var(--space-sm);">
+        <li style="margin-bottom:var(--space-sm);"><strong>{{ _('Our hosting provider (Render.com, USA)') }}</strong> — {{ _('servers that run this application. Render is GDPR-compliant and processes data under a Data Processing Agreement.') }}</li>
+        <li style="margin-bottom:var(--space-sm);"><strong>{{ _('Dojo instructors and administrators') }}</strong> — {{ _('staff of your dojo who need access to manage membership, grades, and events.') }}</li>
+        <li><strong>{{ _('Your martial arts federation') }}</strong> — {{ _('only grade and diploma data, and only if your dojo is affiliated and you hold a validated grade.') }}</li>
+      </ul>
+
+      <hr style="border:none; border-top:1px solid var(--border); margin:var(--space-lg) 0;">
+
+      <h2 style="font-size:1.1rem; margin-bottom:var(--space-sm);">5. {{ _('Your rights under GDPR') }}</h2>
+      <p>{{ _('As a resident of the EU, you have the following rights. To exercise any of them, email us at') }} <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>. {{ _('We will respond within 30 days.') }}</p>
+      <ul style="padding-left:var(--space-lg); margin-top:var(--space-sm);">
+        <li style="margin-bottom:var(--space-sm);"><strong>{{ _('Right of access (Art. 15)') }}</strong> — {{ _('you can request a copy of all personal data we hold about you.') }}</li>
+        <li style="margin-bottom:var(--space-sm);"><strong>{{ _('Right to portability (Art. 20)') }}</strong> — {{ _('you can download your data in machine-readable format directly from your profile page.') }}</li>
+        <li style="margin-bottom:var(--space-sm);"><strong>{{ _('Right to rectification (Art. 16)') }}</strong> — {{ _('you can correct inaccurate data at any time via your profile edit page.') }}</li>
+        <li style="margin-bottom:var(--space-sm);"><strong>{{ _('Right to erasure (Art. 17)') }}</strong> — {{ _('you can request deletion of your personal data. We will anonymise your record within 30 days. Anonymised financial records may be retained as described above.') }}</li>
+        <li style="margin-bottom:var(--space-sm);"><strong>{{ _('Right to object (Art. 21)') }}</strong> — {{ _('you can object to processing based on legitimate interest.') }}</li>
+        <li><strong>{{ _('Right to lodge a complaint') }}</strong> — {{ _('you have the right to complain to the Spanish data protection authority, the') }} <a href="https://www.aepd.es" target="_blank">{{ _('Agencia Española de Protección de Datos (AEPD)') }}</a>.</li>
+      </ul>
+
+      <hr style="border:none; border-top:1px solid var(--border); margin:var(--space-lg) 0;">
+
+      <h2 style="font-size:1.1rem; margin-bottom:var(--space-sm);">6. {{ _('Cookies and session data') }}</h2>
+      <p>{{ _('We use a single session cookie that is strictly necessary for you to stay logged in. We do not use analytics cookies, advertising cookies, or any third-party tracking.') }}</p>
+
+      <hr style="border:none; border-top:1px solid var(--border); margin:var(--space-lg) 0;">
+
+      <h2 style="font-size:1.1rem; margin-bottom:var(--space-sm);">7. {{ _('Security') }}</h2>
+      <p>{{ _('Passwords are stored using one-way cryptographic hashing. All data is transmitted over HTTPS. Access to personal data is restricted by role — only dojo administrators and instructors can view member profiles.') }}</p>
+
+      <hr style="border:none; border-top:1px solid var(--border); margin:var(--space-lg) 0;">
+
+      <h2 style="font-size:1.1rem; margin-bottom:var(--space-sm);">8. {{ _('Changes to this policy') }}</h2>
+      <p>{{ _('If we make material changes to this policy, we will notify you via the dojo dashboard. Continued use of the platform after notification constitutes acceptance of the updated policy.') }}</p>
+
+      <hr style="border:none; border-top:1px solid var(--border); margin:var(--space-lg) 0;">
+
+      <h2 style="font-size:1.1rem; margin-bottom:var(--space-sm);">9. {{ _('Contact') }}</h2>
+      <p>{{ _('For any data protection questions or to exercise your rights:') }}<br>
+        <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>
+      </p>
+
+    </div>
+  </div>
+</div>
+{% endblock %}

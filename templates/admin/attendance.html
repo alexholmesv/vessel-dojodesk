@@ -1,0 +1,100 @@
+{% extends "shared/base.html" %}
+{% from "shared/macros.html" import avatar_img %}
+
+{% block title %}{{ _('Attendance') }}: {{ event.title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>{{ _('Attendance') }}: {{ event.title }}</h1>
+  <a href="{{ url_for('admin.events_list') }}" class="btn btn-secondary">← {{ _('Events') }}</a>
+</div>
+
+<div style="max-width:700px;">
+  <p class="text-muted mb-md">
+    📅 {{ event.event_date.strftime('%d %b %Y, %H:%M') }}
+    {% if event.location %} · 📍 {{ event.location }}{% endif %}
+    · <strong>{{ event.attendees|length }}</strong> {{ _('attending') }}
+  </p>
+
+  <div class="card">
+    <div class="card-header">
+      <h3>{{ _('Select who attended') }}</h3>
+      <span class="text-muted" style="font-size:.8rem;">{{ _('Check to add, uncheck to remove') }}</span>
+    </div>
+    <div class="card-body">
+      <form method="POST">
+        <input type="hidden" name="csrf_token" value="">
+
+        <div style="display:flex; flex-direction:column; gap:var(--space-sm);">
+          {% for student in all_students %}
+          <label style="display:flex; align-items:center; gap:var(--space-md);
+                        padding:var(--space-sm) var(--space-md);
+                        border-radius:var(--radius-sm);
+                        border:1px solid var(--border);
+                        cursor:pointer;
+                        background:{% if student in event.attendees %}var(--green-light){% else %}var(--surface){% endif %};">
+            <input type="checkbox"
+                   name="attendee_ids"
+                   value="{{ student.id }}"
+                   {% if student in event.attendees %}checked{% endif %}
+                   style="width:18px; height:18px; accent-color:var(--primary);">
+            {{ avatar_img(student) }}
+            <div style="flex:1;">
+              <div style="font-weight:600;">{{ student.full_name }}</div>
+              <div class="text-muted" style="font-size:.8rem;">{{ student.grade_label }}</div>
+            </div>
+            {% if student in event.attendees %}
+              <span class="badge badge-green">✓ {{ _('Attending') }}</span>
+            {% endif %}
+          </label>
+          {% else %}
+          <p class="text-muted">{{ _('No students registered yet.') }}</p>
+          {% endfor %}
+        </div>
+
+        {% if all_students %}
+        <div class="form-actions" style="margin-top:var(--space-lg);">
+          <button type="submit" class="btn btn-primary">{{ _('Save roster') }}</button>
+          <a href="{{ url_for('admin.events_list') }}" class="btn btn-secondary">{{ _('Cancel') }}</a>
+        </div>
+        {% endif %}
+      </form>
+    </div>
+  </div>
+
+  {# Current attendees summary #}
+  {% if event.attendees %}
+  <div class="card" style="margin-top:var(--space-lg);">
+    <div class="card-header"><h3>{{ _('Current attendees') }} ({{ event.attendees|length }})</h3></div>
+    <div class="card-body" style="padding:0;">
+      <table style="width:100%;">
+        <thead>
+          <tr>
+            <th>{{ _('Name') }}</th>
+            <th>{{ _('Grade') }}</th>
+            <th>{{ _('Recorded by') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for u in event.attendees | sort(attribute='last_name') %}
+          <tr>
+            <td>
+              <div style="display:flex; align-items:center; gap:var(--space-sm);">
+                {{ avatar_img(u) }}
+                <strong>{{ u.full_name }}</strong>
+              </div>
+            </td>
+            <td>{{ u.grade_label }}</td>
+            <td class="text-muted">
+              {{ event.creator.full_name if event.creator else '—' }}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

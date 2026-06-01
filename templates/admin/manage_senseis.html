@@ -1,0 +1,111 @@
+{% extends "shared/base.html" %}
+{% from "shared/macros.html" import avatar_img, grade_badge %}
+
+{% block title %}{{ _('Senseis') }} — {{ tenant.name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>👤 {{ _('Senseis') }} — {{ tenant.name }}</h1>
+  <a href="{{ url_for('superadmin.dashboard') }}" class="btn btn-secondary btn-sm">← {{ _('Back') }}</a>
+</div>
+
+{# ── Assigned senseis ── #}
+<div class="card mb-md" style="background:linear-gradient(135deg,rgba(124,58,237,.1) 0%,rgba(79,70,229,.05) 100%); border-color:rgba(124,58,237,.25);">
+  <div class="card-header" style="background:rgba(124,58,237,.1); border-bottom-color:rgba(124,58,237,.2);">
+    <h3>✓ {{ _('Assigned to this dojo') }}</h3>
+    <span class="badge badge-purple">{{ assigned | length }}</span>
+  </div>
+
+  {% if assigned %}
+    {% for s in assigned %}
+    <div class="sm-row">
+      <div class="sm-avatar">{{ avatar_img(s) }}</div>
+      <div class="sm-info">
+        <div class="sm-name">{{ s.full_name }}</div>
+        <div class="sm-email">{{ s.email }}</div>
+        <div style="margin-top:4px;">{{ grade_badge(s) }}</div>
+      </div>
+      <div class="sm-actions">
+        {% if s.id != current_user.id %}
+        <form method="POST" action="{{ url_for('admin.sensei_remove_from_dojo', tenant_id=tenant.id, sensei_id=s.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-danger btn-sm"
+                  onclick="return confirm('{{ _('Remove') }} {{ s.full_name }}?')">✕ {{ _('Remove') }}</button>
+        </form>
+        {% else %}
+        <span class="badge badge-gray" style="font-size:.7rem;">{{ _('You') }}</span>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  {% else %}
+  <div class="card-body" style="text-align:center; padding:var(--space-lg); color:var(--text-muted); font-size:.875rem;">
+    {{ _('No senseis assigned yet.') }}
+  </div>
+  {% endif %}
+</div>
+
+{# ── Available senseis to add ── #}
+<div class="card" style="background:linear-gradient(135deg,rgba(16,163,74,.08) 0%,rgba(16,163,74,.03) 100%); border-color:rgba(16,163,74,.25);">
+  <div class="card-header" style="background:rgba(16,163,74,.08); border-bottom-color:rgba(16,163,74,.18);">
+    <h3 style="color:var(--green);">{{ _('Promote a member to Sensei') }}</h3>
+  </div>
+
+  {% if available %}
+    {% for s in available %}
+    <div class="sm-row">
+      <div class="sm-avatar">{{ avatar_img(s) }}</div>
+      <div class="sm-info">
+        <div class="sm-name">{{ s.full_name }}</div>
+        <div class="sm-email">{{ s.email }}</div>
+        <div style="margin-top:4px; display:flex; gap:4px; flex-wrap:wrap;">
+          {{ grade_badge(s) }}
+          <span class="badge badge-gray" style="font-size:.65rem;">{{ s.display_role }}</span>
+        </div>
+      </div>
+      <div class="sm-actions">
+        <form method="POST" action="{{ url_for('admin.sensei_add_to_dojo', tenant_id=tenant.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="sensei_id" value="{{ s.id }}">
+          <button type="submit" class="btn btn-primary btn-sm"
+                  onclick="return confirm('{{ _('Promote') }} {{ s.full_name }} {{ _('to Sensei?') }}')">{{ _('Promote') }}</button>
+        </form>
+      </div>
+    </div>
+    {% endfor %}
+  {% else %}
+  <div class="card-body" style="text-align:center; padding:var(--space-lg); color:var(--text-muted); font-size:.875rem;">
+    {{ _('No members available to promote.') }}
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}
+
+{% block styles %}
+<style>
+  .sm-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+    padding: var(--space-md) var(--space-lg);
+    border-bottom: 1px solid var(--border);
+    transition: background .15s;
+  }
+  .sm-row:last-child { border-bottom: none; }
+  .sm-row:hover { background: rgba(255,255,255,.02); }
+
+  .sm-avatar { flex-shrink: 0; }
+  .sm-info   { flex: 1; min-width: 0; }
+  .sm-name   { font-weight: 700; font-size: .95rem; overflow-wrap: break-word; }
+  .sm-email  { font-size: .78rem; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 1px; }
+  .sm-actions { flex-shrink: 0; }
+
+  @media (max-width: 480px) {
+    .sm-row { flex-wrap: wrap; }
+    .sm-actions { width: 100%; }
+    .sm-actions .btn, .sm-actions form { width: 100%; }
+    .sm-actions .btn { width: 100%; }
+  }
+</style>
+{% endblock %}

@@ -1,0 +1,364 @@
+{% extends "shared/base.html" %}
+
+{% block title %}Dojo Finances{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>💰 Dojo Finances</h1>
+  <div class="page-header-actions">
+    <a href="{{ url_for('admin.export_attendance') }}" class="btn btn-secondary btn-sm">⬇ Attendance CSV</a>
+  </div>
+</div>
+
+{# ── Date range picker ───────────────────────────────────────────────────── #}
+<form method="GET" action="{{ url_for('admin.finance_overview') }}" class="card card-body mb-md date-range-form">
+  <div class="date-range-row">
+    <div class="field-group">
+      <label for="from">From</label>
+      <input type="date" id="from" name="from" value="{{ date_from.isoformat() }}"
+             class="form-control">
+    </div>
+    <div class="field-group">
+      <label for="to">To</label>
+      <input type="date" id="to" name="to" value="{{ date_to.isoformat() }}"
+             class="form-control">
+    </div>
+    <button type="submit" class="btn btn-primary">Apply</button>
+  </div>
+  <div class="date-shortcuts">
+    <a href="?from={{ now.replace(day=1).date().isoformat() }}&to={{ now.date().isoformat() }}">This month</a>
+    <a href="?from={{ prev_month_start }}&to={{ prev_month_end }}">Last month</a>
+    <a href="?from={{ year_start }}&to={{ now.date().isoformat() }}">This year</a>
+  </div>
+</form>
+
+{# ── Summary strip ───────────────────────────────────────────────────────── #}
+<div class="finance-strip card mb-md">
+  <div class="finance-strip-grid">
+    <div class="finance-stat">
+      <span class="finance-label">Total Income</span>
+      <span class="finance-value income">€{{ "%.2f"|format(data.total_income) }}</span>
+    </div>
+    <div class="finance-stat">
+      <span class="finance-label">Total Expenses</span>
+      <span class="finance-value expenses">€{{ "%.2f"|format(data.total_expenses) }}</span>
+    </div>
+    <div class="finance-stat">
+      <span class="finance-label">Net Balance</span>
+      <span class="finance-value {{ 'positive' if data.balance >= 0 else 'negative' }}">
+        {{ "+" if data.balance >= 0 else "" }}€{{ "%.2f"|format(data.balance) }}
+      </span>
+    </div>
+  </div>
+  <div style="font-size:.78rem; color:var(--text-muted); margin-top:var(--space-sm); text-align:center;">
+    {{ date_from.strftime('%d %b %Y') }} → {{ date_to.strftime('%d %b %Y') }}
+    ({{ data.num_months }} month{{ 's' if data.num_months != 1 }})
+  </div>
+</div>
+
+{# ── Student summary ─────────────────────────────────────────────────────── #}
+<div class="card mb-md">
+  <div class="card-header"><h3>👥 Membership</h3></div>
+  <div class="card-body">
+    <div class="membership-grid">
+      <div class="membership-stat">
+        <span class="membership-label">Active students</span>
+        <span class="membership-value">{{ data.active_count }}</span>
+        <span class="membership-sub income">€{{ "%.2f"|format(data.active_fee_monthly) }}/mo → €{{ "%.2f"|format(data.student_fee_total) }} total</span>
+      </div>
+      <div class="membership-stat">
+        <span class="membership-label">Inactive students</span>
+        <span class="membership-value">{{ data.inactive_count }}</span>
+        <span class="membership-sub text-muted">Not counted in income</span>
+      </div>
+    </div>
+
+    {% if data.active_students %}
+    <details class="student-detail-toggle">
+      <summary>Show active student breakdown</summary>
+      <table class="finance-table mt-sm">
+        <thead>
+          <tr><th>Student</th><th>{{ _('Monthly fee') }}</th><th>× {{ data.num_months }}mo</th></tr>
+        </thead>
+        <tbody>
+          {% for s in data.active_students %}
+          <tr>
+            <td>{{ s.full_name }}</td>
+            <td>€{{ "%.2f"|format(s.monthly_fee or 0) }}</td>
+            <td class="income">€{{ "%.2f"|format((s.monthly_fee or 0) * data.num_months) }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr>
+            <td><strong>{{ _('Total') }}</strong></td>
+            <td><strong>€{{ "%.2f"|format(data.active_fee_monthly) }}/mo</strong></td>
+            <td class="income"><strong>€{{ "%.2f"|format(data.student_fee_total) }}</strong></td>
+          </tr>
+        </tfoot>
+      </table>
+    </details>
+    {% endif %}
+
+    {% if data.inactive_students %}
+    <details class="student-detail-toggle">
+      <summary>Show inactive students ({{ data.inactive_count }})</summary>
+      <ul class="inactive-list">
+        {% for s in data.inactive_students %}
+        <li>{{ s.full_name }} <span class="text-muted">— €{{ "%.2f"|format(s.monthly_fee or 0) }}/mo if reactivated</span></li>
+        {% endfor %}
+      </ul>
+    </details>
+    {% endif %}
+  </div>
+</div>
+
+{# ── Income detail ───────────────────────────────────────────────────────── #}
+<div class="card mb-md">
+  <div class="card-header">
+    <h3>📈 Income breakdown</h3>
+    <span class="finance-value income" style="font-size:1rem;">€{{ "%.2f"|format(data.total_income) }}</span>
+  </div>
+  <div class="card-body">
+
+    <div class="income-line">
+      <span>Student fees ({{ data.active_count }} active × {{ data.num_months }}mo)</span>
+      <span class="income">€{{ "%.2f"|format(data.student_fee_total) }}</span>
+    </div>
+
+    {% if data.event_income_rows %}
+    <div class="income-line">
+      <span>Paid event registrations</span>
+      <span class="income">€{{ "%.2f"|format(data.event_income_total) }}</span>
+    </div>
+    <table class="finance-table finance-subtable">
+      <thead><tr><th>Event</th><th>Date</th><th>Paid registrations</th><th>Revenue</th></tr></thead>
+      <tbody>
+        {% for row in data.event_income_rows %}
+        <tr>
+          <td>{{ row.title }}</td>
+          <td class="text-muted">{{ row.date.strftime('%d %b %Y') }}</td>
+          <td>{{ row.count }}</td>
+          <td class="income">€{{ "%.2f"|format(row.total) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="income-line text-muted"><span>No paid event revenue in this period</span><span>€0.00</span></div>
+    {% endif %}
+
+    <div class="income-line income-total">
+      <strong>Total income</strong>
+      <strong class="income">€{{ "%.2f"|format(data.total_income) }}</strong>
+    </div>
+  </div>
+</div>
+
+{# ── Expenses detail ─────────────────────────────────────────────────────── #}
+<div class="card mb-md">
+  <div class="card-header">
+    <h3>📉 Expenses breakdown</h3>
+    <span class="finance-value expenses" style="font-size:1rem;">€{{ "%.2f"|format(data.total_expenses) }}</span>
+  </div>
+  <div class="card-body">
+
+    {# Event cost items #}
+    {% if data.event_expense_rows %}
+    <div class="expense-section-label">Event costs</div>
+    {% for ev in data.event_expense_rows %}
+    <div class="expense-group">
+      <div class="expense-group-header">
+        <span>{{ ev.title }} <span class="text-muted">{{ ev.date.strftime('%d %b %Y') }}</span></span>
+        <span class="expenses">€{{ "%.2f"|format(ev.total) }}</span>
+      </div>
+      {% for item in ev.items %}
+      <div class="expense-line-item">
+        <span class="text-muted">{{ item.concept }}</span>
+        <span>€{{ "%.2f"|format(item.cost) }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    {# Manual expenses #}
+    <div class="expense-section-label" style="margin-top:var(--space-md);">
+      Manual expenses
+      <span class="text-muted" style="font-weight:400; font-size:.8rem;">
+        ({{ data.period_strings|join(', ') }})
+      </span>
+    </div>
+
+    {% if data.manual_expenses %}
+    <table class="finance-table">
+      <thead>
+        <tr><th>Period</th><th>{{ _('Concept') }}</th><th>Recurrent</th><th>Amount</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for exp in data.manual_expenses %}
+        <tr>
+          <td class="text-muted">{{ exp.period }}</td>
+          <td>
+            {{ exp.concept }}
+            {% if exp.notes %}<div style="font-size:.78rem; color:var(--text-muted);">{{ exp.notes }}</div>{% endif %}
+          </td>
+          <td>{% if exp.is_recurrent %}<span class="badge badge-gold">↻ Recurring</span>{% endif %}</td>
+          <td class="expenses">€{{ "%.2f"|format(exp.amount) }}</td>
+          <td>
+            <form method="POST"
+                  action="{{ url_for('admin.expense_delete', expense_id=exp.id) }}?from={{ date_from.isoformat() }}&to={{ date_to.isoformat() }}"
+                  onsubmit="return confirm('Delete this expense?')">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-sm btn-danger">✕</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr>
+          <td colspan="3"><strong>Manual total</strong></td>
+          <td class="expenses"><strong>€{{ "%.2f"|format(data.manual_expense_total) }}</strong></td>
+          <td></td>
+        </tr>
+      </tfoot>
+    </table>
+    {% else %}
+    <p class="text-muted" style="font-size:.875rem;">No manual expenses for this period.</p>
+    {% endif %}
+
+    {# Add manual expense form #}
+    <div class="add-expense-form card mt-md">
+      <div class="card-header"><h3>＋ Add expense</h3></div>
+      <div class="card-body">
+        <form method="POST"
+              action="{{ url_for('admin.expense_add') }}?from={{ date_from.isoformat() }}&to={{ date_to.isoformat() }}">
+          {{ expense_form.hidden_tag() }}
+          <div class="two-col">
+            <div class="field-group">
+              <label>Period (YYYY-MM)</label>
+              {{ expense_form.period(class="form-control", placeholder="2026-05") }}
+            </div>
+            <div class="field-group">
+              <label>Amount (€)</label>
+              {{ expense_form.amount(class="form-control", placeholder="0.00", step="0.01") }}
+            </div>
+          </div>
+          <div class="field-group">
+            <label>{{ _('Concept') }}</label>
+            {{ expense_form.concept(class="form-control", placeholder="e.g. Dojo rent, Equipment") }}
+          </div>
+          <div class="field-group">
+            <label>Notes (optional)</label>
+            {{ expense_form.notes(class="form-control", rows="2") }}
+          </div>
+          <div class="field-group" style="display:flex; align-items:center; gap:var(--space-sm);">
+            {{ expense_form.is_recurrent(style="width:20px;height:20px;accent-color:var(--primary);") }}
+            <label for="{{ expense_form.is_recurrent.id }}">Recurring expense (e.g. monthly rent)</label>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Add expense</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="income-line income-total" style="margin-top:var(--space-md);">
+      <strong>Total expenses</strong>
+      <strong class="expenses">€{{ "%.2f"|format(data.total_expenses) }}</strong>
+    </div>
+  </div>
+</div>
+
+{# ── Balance footer ──────────────────────────────────────────────────────── #}
+<div class="card finance-balance-card mb-md">
+  <div class="finance-balance-row">
+    <span>Net Balance</span>
+    <span class="finance-value {{ 'positive' if data.balance >= 0 else 'negative' }}" style="font-size:1.5rem;">
+      {{ "+" if data.balance >= 0 else "" }}€{{ "%.2f"|format(data.balance) }}
+    </span>
+  </div>
+</div>
+
+<style>
+  /* Date range */
+  .date-range-form { }
+  .date-range-row { display:flex; gap:var(--space-md); align-items:flex-end; flex-wrap:wrap; }
+  .date-range-row .field-group { flex:1; min-width:130px; }
+  .date-range-row label { font-size:.8rem; font-weight:600; color:var(--gray-600); display:block; margin-bottom:4px; }
+  .date-shortcuts { margin-top:var(--space-sm); display:flex; gap:var(--space-md); font-size:.82rem; }
+  .date-shortcuts a { color:var(--primary); }
+
+  /* Summary strip */
+  .finance-strip { }
+  .finance-strip-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:var(--space-md); text-align:center; padding:var(--space-md); }
+  @media(max-width:480px){ .finance-strip-grid { grid-template-columns:1fr; text-align:left; } }
+  .finance-stat { display:flex; flex-direction:column; gap:2px; }
+  .finance-label { font-size:.75rem; text-transform:uppercase; letter-spacing:.05em; color:var(--text-muted); }
+  .finance-value { font-size:1.3rem; font-weight:700; }
+
+  /* Membership */
+  .membership-grid { display:grid; grid-template-columns:1fr 1fr; gap:var(--space-md); margin-bottom:var(--space-md); }
+  @media(max-width:480px){ .membership-grid { grid-template-columns:1fr; } }
+  .membership-stat { display:flex; flex-direction:column; gap:2px; }
+  .membership-label { font-size:.8rem; color:var(--text-muted); text-transform:uppercase; }
+  .membership-value { font-size:1.6rem; font-weight:700; }
+  .membership-sub { font-size:.8rem; }
+
+  /* Student details */
+  .student-detail-toggle { margin-top:var(--space-sm); font-size:.875rem; }
+  .student-detail-toggle summary { cursor:pointer; color:var(--primary); padding:4px 0; }
+  .inactive-list { padding-left:var(--space-md); margin-top:var(--space-sm); font-size:.875rem; }
+
+  /* Finance table */
+  .finance-table { width:100%; border-collapse:collapse; font-size:.875rem; }
+  .finance-table th { font-size:.75rem; text-transform:uppercase; color:var(--text-muted); text-align:left; padding:6px 8px; border-bottom:1px solid var(--border); }
+  .finance-table td { padding:8px 8px; border-bottom:1px solid var(--border); vertical-align:top; }
+  .finance-table tfoot td { font-weight:600; border-top:2px solid var(--border); border-bottom:none; }
+  .finance-subtable { margin-top:var(--space-sm); margin-bottom:var(--space-sm); }
+
+  /* Income/expense lines */
+  .income-line { display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--border); font-size:.9rem; }
+  .income-total { border-top:2px solid var(--border); border-bottom:none; margin-top:var(--space-sm); padding-top:var(--space-sm); }
+  .expense-section-label { font-size:.75rem; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--text-muted); margin-bottom:var(--space-xs); }
+  .expense-group { margin-bottom:var(--space-sm); }
+  .expense-group-header { display:flex; justify-content:space-between; font-weight:600; font-size:.9rem; padding:4px 0; }
+  .expense-line-item { display:flex; justify-content:space-between; font-size:.82rem; padding:2px 0 2px var(--space-md); }
+
+  /* Colours */
+  .income   { color:var(--green, #27ae60); }
+  .expenses { color:var(--red, #c0392b); }
+  .positive { color:var(--green, #27ae60); }
+  .negative { color:var(--red, #c0392b); }
+
+  /* Balance footer */
+  .finance-balance-card { background:var(--gray-800); color:var(--white); }
+  .finance-balance-row { display:flex; justify-content:space-between; align-items:center; padding:var(--space-md) var(--space-lg); font-size:1.1rem; font-weight:600; }
+  .finance-balance-row .positive { color:#5dde8a; }
+  .finance-balance-row .negative { color:#ff7c72; }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Pre-compute shortcut dates server-side isn't easy in Jinja without a filter,
+  // so we wire up the shortcut links via JS instead.
+  (function() {
+    const today = new Date();
+    const pad = n => String(n).padStart(2,'0');
+    const fmt = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+
+    const thisMonthStart = new Date(today.getFullYear(), today.getMonth(), 1);
+    const lastMonthStart = new Date(today.getFullYear(), today.getMonth()-1, 1);
+    const lastMonthEnd   = new Date(today.getFullYear(), today.getMonth(), 0);
+    const yearStart      = new Date(today.getFullYear(), 0, 1);
+
+    document.querySelectorAll('.date-shortcuts a').forEach((a, i) => {
+      if (i === 0) a.href = `?from=${fmt(thisMonthStart)}&to=${fmt(today)}`;
+      if (i === 1) a.href = `?from=${fmt(lastMonthStart)}&to=${fmt(lastMonthEnd)}`;
+      if (i === 2) a.href = `?from=${fmt(yearStart)}&to=${fmt(today)}`;
+    });
+  })();
+</script>
+{% endblock %}

@@ -1,0 +1,126 @@
+{% extends "shared/base.html" %}
+{% from "shared/macros.html" import render_field %}
+
+{% block title %}{{ _('Edit Profile') }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>{{ _('Edit Profile') }}</h1>
+  <a href="{{ url_for('student.profile_view') }}" class="btn btn-secondary">← {{ _('Back') }}</a>
+</div>
+
+<div style="max-width:600px; margin:0 auto;">
+  <div class="card" style="background:linear-gradient(160deg,rgba(79,70,229,.09) 0%,rgba(124,58,237,.05) 60%,transparent 100%); border-color:rgba(79,70,229,.22);">
+    <div class="card-body">
+      <form method="POST" enctype="multipart/form-data">
+        {{ form.hidden_tag() }}
+
+        {# ── Profile photo ── #}
+        <h3 style="font-family:'Outfit',system-ui,sans-serif; font-size:1rem; font-weight:700; color:var(--gray-600); text-transform:uppercase; letter-spacing:.12em; margin-bottom:var(--space-md);">{{ _('Profile photo') }}</h3>
+
+        <div style="display:flex; flex-direction:column; align-items:center; gap:var(--space-sm); margin-bottom:var(--space-lg);">
+          <img id="avatar-preview"
+               src="{{ url_for('static', filename='uploads/avatars/' ~ current_user.avatar_filename) if current_user.avatar_filename else '' }}"
+               class="avatar"
+               style="width:96px; height:96px; object-fit:cover; border-radius:50%; border:3px solid rgba(79,70,229,.3); display:{% if current_user.avatar_filename %}block{% else %}none{% endif %};"
+               alt="">
+
+          <div id="avatar-drop-zone"
+               onclick="document.getElementById('avatar-file-input').click()"
+               ondragover="event.preventDefault(); this.classList.add('avatar-dz-hover');"
+               ondragleave="this.classList.remove('avatar-dz-hover');"
+               ondrop="handleAvatarDrop(event)">
+            <div style="font-size:1.6rem; margin-bottom:6px;">📷</div>
+            <div id="avatar-drop-label" style="font-size:.875rem; font-weight:600; color:var(--text);">
+              {% if current_user.avatar_filename %}{{ _('Click to replace photo') }}{% else %}{{ _('Click to choose a photo') }}{% endif %}
+            </div>
+            <div style="font-size:.75rem; color:var(--text-muted); margin-top:3px;">{{ _('or drag and drop · JPG, PNG, GIF') }}</div>
+          </div>
+
+          {{ form.avatar(id="avatar-file-input", accept="image/*", style="display:none;") }}
+        </div>
+
+        {# ── Name ── #}
+        <h3 style="font-family:'Outfit',system-ui,sans-serif; font-size:1rem; font-weight:700; color:var(--gray-600); text-transform:uppercase; letter-spacing:.12em; margin:var(--space-lg) 0 var(--space-md);">{{ _('Name') }}</h3>
+        <div class="two-col">
+          {{ render_field(form.first_name) }}
+          {{ render_field(form.last_name) }}
+        </div>
+
+        {# ── Contact ── #}
+        <h3 style="font-family:'Outfit',system-ui,sans-serif; font-size:1rem; font-weight:700; color:var(--gray-600); text-transform:uppercase; letter-spacing:.12em; margin:var(--space-lg) 0 var(--space-md);">{{ _('Contact') }}</h3>
+        {{ render_field(form.date_of_birth) }}
+        {{ render_field(form.phone, placeholder="+34 600 000 000") }}
+        {{ render_field(form.address, placeholder=_('Street, City, Postcode')) }}
+
+        {# ── Emergency contact ── #}
+        <h3 style="font-family:'Outfit',system-ui,sans-serif; font-size:1rem; font-weight:700; color:var(--gray-600); text-transform:uppercase; letter-spacing:.12em; margin:var(--space-lg) 0 var(--space-md);">{{ _('Emergency contact') }}</h3>
+        <div class="two-col">
+          {{ render_field(form.emergency_contact, placeholder=_('Full name')) }}
+          {{ render_field(form.emergency_phone,   placeholder=_('Phone number')) }}
+        </div>
+
+        {# ── About me ── #}
+        <h3 style="font-family:'Outfit',system-ui,sans-serif; font-size:1rem; font-weight:700; color:var(--gray-600); text-transform:uppercase; letter-spacing:.12em; margin:var(--space-lg) 0 var(--space-md);">{{ _('About me') }}</h3>
+        {{ render_field(form.about_me) }}
+
+        <div class="form-actions">
+          {{ form.submit(class="btn btn-primary") }}
+          <a href="{{ url_for('student.profile_view') }}" class="btn btn-secondary">{{ _('Cancel') }}</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block styles %}
+<style>
+  #avatar-drop-zone {
+    width: 100%;
+    border: 2px dashed rgba(99,102,241,.4);
+    border-radius: var(--radius-md);
+    padding: var(--space-md) var(--space-lg);
+    text-align: center;
+    cursor: pointer;
+    transition: border-color .2s, background .2s;
+    background: rgba(79,70,229,.04);
+  }
+  #avatar-drop-zone:hover,
+  #avatar-drop-zone.avatar-dz-hover {
+    border-color: var(--indigo);
+    background: rgba(79,70,229,.08);
+  }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function showAvatarPreview(file) {
+    const preview = document.getElementById('avatar-preview');
+    const label   = document.getElementById('avatar-drop-label');
+    const reader  = new FileReader();
+    reader.onload = function(e) {
+      preview.src = e.target.result;
+      preview.style.display = 'block';
+      if (label) label.textContent = file.name;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  document.getElementById('avatar-file-input').addEventListener('change', function() {
+    if (this.files && this.files[0]) showAvatarPreview(this.files[0]);
+  });
+
+  function handleAvatarDrop(e) {
+    e.preventDefault();
+    document.getElementById('avatar-drop-zone').classList.remove('avatar-dz-hover');
+    const file = e.dataTransfer.files[0];
+    if (!file) return;
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    document.getElementById('avatar-file-input').files = dt.files;
+    showAvatarPreview(file);
+  }
+</script>
+{% endblock %}

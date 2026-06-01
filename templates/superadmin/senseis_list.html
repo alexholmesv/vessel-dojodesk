@@ -1,0 +1,70 @@
+{% extends "shared/base.html" %}
+
+{% block title %}{{ _('Senseis') }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>{{ _('Senseis') }}</h1>
+  <div class="page-header-actions">
+    <a href="{{ url_for('superadmin.sensei_new') }}" class="btn btn-primary btn-sm">+ {{ _('New Sensei') }}</a>
+    <a href="{{ url_for('superadmin.dashboard') }}" class="btn btn-secondary btn-sm">← {{ _('Panel') }}</a>
+  </div>
+</div>
+
+<p style="font-size:.875rem; color:var(--gray-600); margin-bottom:var(--space-lg);">
+  {{ _('Senseis can log in and manage members, events, rosters, and finances for their assigned dojos.') }}
+  {{ _('They cannot create new dojos, edit dojo settings, or manage other Senseis.') }}
+</p>
+
+<div class="card">
+  {% for s in senseis %}
+  <div style="padding:var(--space-md); border-bottom:1px solid var(--border);">
+    <div style="display:flex; align-items:center; gap:var(--space-md); flex-wrap:wrap;">
+      <div style="flex:1; min-width:0;">
+        <div style="font-weight:600; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          {{ s.full_name }}
+          {% if s.is_owner %}
+            <span class="badge badge-gold">★ {{ _('Owner') }}</span>
+          {% endif %}
+        </div>
+        <div style="font-size:.82rem; color:var(--gray-600);">{{ s.email }}</div>
+        {% if s.is_owner %}
+          <div style="display:flex; gap:var(--space-sm); align-items:center; margin-top:4px; flex-wrap:wrap;">
+            <span style="font-size:.78rem; color:var(--text-muted);">{{ _('Plan') }}: <strong>{{ s.plan or 'starter' }}</strong></span>
+            <span style="font-size:.78rem; color:var(--gold); font-weight:700;">
+              {{ user_counts[s.id] }} {{ _('users across') }} {{ s.sensei_dojos | length }} {{ _('dojo(s)') }}
+            </span>
+          </div>
+        {% else %}
+          <div style="font-size:.75rem; color:var(--text-muted); margin-top:3px;">
+            {{ user_counts[s.id] }} {{ _('users') }} · {{ s.sensei_dojos | length }} {{ _('dojo(s)') }}
+          </div>
+        {% endif %}
+        <div style="font-size:.8rem; margin-top:var(--space-sm);">
+          <strong>{{ _('Assigned dojos') }}:</strong>
+          {% if s.sensei_dojos %}
+            {% for t in s.sensei_dojos | sort(attribute='name') %}
+              <span class="badge badge-gold" style="margin:2px;">{{ t.name }}</span>
+            {% endfor %}
+          {% else %}
+            <span class="text-muted">{{ _('None assigned') }}</span>
+          {% endif %}
+        </div>
+      </div>
+      <div style="display:flex; gap:var(--space-xs); flex-shrink:0;">
+        <a href="{{ url_for('superadmin.sensei_edit', sensei_id=s.id) }}" class="btn btn-secondary btn-sm">{{ _('Edit') }}</a>
+        <form method="POST" action="{{ url_for('superadmin.sensei_delete', sensei_id=s.id) }}" style="display:inline;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-danger btn-sm"
+                  onclick="return confirm('{{ _('Remove Sensei') }} {{ s.full_name }}?')">{{ _('Remove') }}</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="card-body">
+    <p class="text-muted">{{ _('No Senseis yet.') }} <a href="{{ url_for('superadmin.sensei_new') }}">{{ _('Create one') }}</a></p>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

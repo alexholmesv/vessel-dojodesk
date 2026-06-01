@@ -1,0 +1,264 @@
+{% extends "shared/base.html" %}
+{% from "shared/macros.html" import avatar_img, grade_badge %}
+
+{% block title %}{{ _('Members') }}{% endblock %}
+
+{% block content %}
+<div class="mb-page">
+
+<div class="page-header">
+  <h1>👥 {{ _('Members') }}</h1>
+  <div class="page-header-actions">
+    <a href="{{ url_for('admin.export_users') }}" class="btn btn-secondary btn-sm">⬇ CSV</a>
+    <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('bulk-upload-modal').style.display='flex'">⬆ {{ _('Bulk Upload') }}</button>
+    <a href="{{ url_for('admin.user_new') }}" class="btn btn-primary btn-sm">+ {{ _('New Member') }}</a>
+  </div>
+</div>
+
+{# ── Bulk upload modal ── #}
+<div id="bulk-upload-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:1000; align-items:center; justify-content:center;">
+  <div class="card" style="width:min(480px,90vw); padding:var(--space-lg);">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:var(--space-md);">
+      <h2 style="margin:0;">{{ _('Bulk Upload Members') }}</h2>
+      <button type="button" onclick="document.getElementById('bulk-upload-modal').style.display='none'" style="background:none;border:none;font-size:1.4rem;cursor:pointer;">×</button>
+    </div>
+    <p class="text-muted" style="font-size:.85rem; margin-bottom:var(--space-sm);">
+      {{ _('Upload an Excel (.xlsx) or CSV file. Required column: <strong>email</strong>. Optional: first_name, last_name, phone, date_of_birth, monthly_fee, grade, address.')|safe }}
+    </p>
+    <p class="text-muted" style="font-size:.82rem; margin-bottom:var(--space-md);">
+      {{ _('New accounts will be created with the initial password <strong>cambiameya</strong>. Existing emails are skipped.')|safe }}
+    </p>
+    <form method="POST" action="{{ url_for('admin.users_bulk_upload') }}" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div id="drop-zone" style="border:2px dashed var(--border); border-radius:var(--radius); padding:var(--space-xl); text-align:center; cursor:pointer; margin-bottom:var(--space-md);"
+           onclick="document.getElementById('bulk-file-input').click()"
+           ondragover="event.preventDefault(); this.style.borderColor='var(--primary)'"
+           ondragleave="this.style.borderColor='var(--border)'"
+           ondrop="handleDrop(event)">
+        <div id="drop-label" style="color:var(--text-muted);">{{ _('Drop file here or click to browse') }}</div>
+        <input id="bulk-file-input" type="file" name="excel_file" accept=".xlsx,.xls,.csv" style="display:none"
+               onchange="document.getElementById('drop-label').textContent = this.files[0].name">
+      </div>
+      <div style="display:flex; gap:var(--space-sm); justify-content:flex-end;">
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('bulk-upload-modal').style.display='none'">{{ _('Cancel') }}</button>
+        <button type="submit" class="btn btn-primary">{{ _('Upload & Import') }}</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{# ── Summary strip ── #}
+{% if current_user.can_view_finances %}
+<div class="card mb-summary">
+  <div class="mb-summary-body">
+    <div class="mb-stat">
+      <div class="mb-stat-label">{{ _('Active') }}</div>
+      <div class="mb-stat-value" style="color:var(--green);">{{ users | selectattr('is_active_member') | list | length }}</div>
+    </div>
+    <div class="mb-stat-divider"></div>
+    <div class="mb-stat">
+      <div class="mb-stat-label">{{ _('Inactive') }}</div>
+      <div class="mb-stat-value" style="color:var(--gray-400);">{{ users | rejectattr('is_active_member') | list | length }}</div>
+    </div>
+    <div class="mb-stat-divider"></div>
+    <div class="mb-stat">
+      <div class="mb-stat-label">{{ _('Monthly revenue') }}</div>
+      <div class="mb-stat-value" style="color:var(--gold);">
+        €{{ "%.0f"|format(users | selectattr('is_active_member') | selectattr('monthly_fee') | sum(attribute='monthly_fee')) }}
+      </div>
+    </div>
+    <div style="margin-left:auto;">
+      <a href="{{ url_for('admin.finance_overview') }}" class="btn btn-secondary btn-sm">💰 {{ _('Finances') }}</a>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{# ── Filter bar ── #}
+<form method="GET" action="{{ url_for('admin.users_list') }}" id="mb-filter-form" class="mb-filter-card">
+  <div class="mbf-row">
+    <div class="form-group mbf-search">
+      <label>{{ _('Search') }}</label>
+      <input type="text" name="q" value="{{ q }}"
+             placeholder="{{ _('Search name, surname, email…') }}"
+             class="form-control" autocomplete="off" id="mb-q-input">
+    </div>
+    <div class="form-group mbf-field">
+      <label>{{ _('Grade') }}</label>
+      <select name="grade" class="form-control" onchange="this.form.submit()">
+        <option value="">{{ _('All grades') }}</option>
+        {% for code, label in grades %}
+          <option value="{{ code }}" {% if grade_filter == code %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group mbf-field">
+      <label>{{ _('Status') }}</label>
+      <select name="status" class="form-control" onchange="this.form.submit()">
+        <option value="">{{ _('All statuses') }}</option>
+        <option value="active"   {% if status_filter == 'active'   %}selected{% endif %}>{{ _('Active') }}</option>
+        <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>{{ _('Inactive') }}</option>
+      </select>
+    </div>
+    {% if current_user.can_view_finances %}
+    <div class="form-group mbf-field">
+      <label>{{ _('Fee') }}</label>
+      <select name="fee" class="form-control" onchange="this.form.submit()">
+        <option value="">{{ _('All fee statuses') }}</option>
+        <option value="paid"   {% if fee_filter == 'paid'   %}selected{% endif %}>💶 {{ _('Paid this month') }}</option>
+        <option value="unpaid" {% if fee_filter == 'unpaid' %}selected{% endif %}>⚠ {{ _('Unpaid this month') }}</option>
+      </select>
+    </div>
+    {% endif %}
+  </div>
+  {% if q or grade_filter or status_filter or fee_filter %}
+  <div style="display:flex; align-items:center; justify-content:space-between; margin-top:var(--space-sm); flex-wrap:wrap; gap:var(--space-sm);">
+    <span class="filter-results">{{ users | length }} {{ _('of') }} {{ total_unfiltered }} {{ _('members') }}</span>
+    <a href="{{ url_for('admin.users_list') }}" class="btn btn-secondary btn-sm">✕ {{ _('Clear filters') }}</a>
+  </div>
+  {% endif %}
+</form>
+
+{# ── Members list ── #}
+{% if users %}
+<div class="card" style="background:linear-gradient(160deg,rgba(79,70,229,.1) 0%,rgba(124,58,237,.05) 60%,transparent 100%); border-color:rgba(79,70,229,.25);">
+  {% for u in users %}
+  <div class="mb-list-row {% if not u.is_active_member %}mb-list-inactive{% endif %}">
+
+    {# Avatar #}
+    <div class="mb-list-avatar">
+      {{ avatar_img(u) }}
+    </div>
+
+    {# Main info #}
+    <div class="mb-list-main">
+      <div class="mb-list-name">
+        {{ u.full_name }}
+        {% if not u.is_active_member %}
+          <span class="badge badge-gray" style="font-size:.63rem; margin-left:4px; vertical-align:middle;">{{ _('Inactive') }}</span>
+        {% endif %}
+      </div>
+      <div class="mb-list-email">{{ u.email }}</div>
+      <div class="mb-list-badges">
+        <span class="badge {% if u.is_admin %}badge-black{% else %}badge-gray{% endif %}">{{ u.display_role }}</span>
+        {{ grade_badge(u) }}
+        {% if current_user.can_view_finances and u.role in ('student', 'admin', 'sensei') %}
+          <span class="badge {% if u.is_active_member %}badge-green{% else %}badge-gray{% endif %}">
+            💶 €{{ "%.2f"|format(u.monthly_fee or 0) }}/mo
+          </span>
+        {% endif %}
+      </div>
+    </div>
+
+    {# Actions #}
+    <div class="mb-list-actions">
+      <a href="{{ url_for('admin.user_detail', user_id=u.id) }}" class="btn btn-secondary btn-sm">{{ _('View') }} →</a>
+      <form method="POST" action="{{ url_for('admin.toggle_active', user_id=u.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-sm {% if u.is_active_member %}btn-success{% else %}btn-secondary{% endif %}"
+                style="font-size:.75rem; min-height:30px; padding:4px 10px;">
+          {% if u.is_active_member %}✓ {{ _('Active') }}{% else %}○ {{ _('Inactive') }}{% endif %}
+        </button>
+      </form>
+    </div>
+
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card">
+  <div class="card-body" style="text-align:center; padding:var(--space-xl);">
+    <p class="text-muted">{{ _('No members yet.') }}</p>
+  </div>
+</div>
+{% endif %}
+
+</div>
+{% endblock %}
+
+{% block styles %}
+<style>
+  .mb-page { font-family:'Outfit',system-ui,sans-serif; }
+
+  /* Summary strip */
+  .mb-summary {
+    background: linear-gradient(135deg,rgba(212,165,116,.12) 0%,rgba(212,165,116,.05) 100%);
+    border: 1.5px solid rgba(212,165,116,.35) !important;
+    margin-bottom: var(--space-md);
+  }
+  .mb-summary-body { display:flex; gap:var(--space-lg); flex-wrap:wrap; align-items:center; padding:var(--space-md) var(--space-lg); }
+  .mb-stat { display:flex; flex-direction:column; gap:2px; }
+  .mb-stat-label { font-size:.68rem; text-transform:uppercase; letter-spacing:.1em; color:var(--text-muted); }
+  .mb-stat-value { font-size:1.6rem; font-weight:800; line-height:1; }
+  .mb-stat-divider { width:1px; height:36px; background:var(--border); flex-shrink:0; }
+
+  /* Filter card */
+  .mb-filter-card {
+    background: linear-gradient(135deg, rgba(79,70,229,.12) 0%, rgba(124,58,237,.07) 100%);
+    border: 1px solid rgba(99,102,241,.3);
+    border-radius: var(--radius-md);
+    padding: var(--space-md) var(--space-lg);
+    margin-bottom: var(--space-md);
+  }
+  .mbf-row { display:flex; gap:var(--space-md); flex-wrap:wrap; align-items:flex-end; }
+  .mbf-search { flex:2; min-width:200px; }
+  .mbf-field  { flex:1; min-width:130px; }
+  .mbf-row .form-group { margin-bottom:0; }
+  .mbf-row label { font-size:.68rem; text-transform:uppercase; letter-spacing:.1em; color:var(--text-muted); font-weight:700; }
+
+  /* Member rows */
+  .mb-list-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+    padding: var(--space-md) var(--space-lg);
+    border-bottom: 1px solid var(--border);
+    border-left: 3px solid transparent;
+    transition: background .15s, border-color .2s;
+  }
+  .mb-list-row:last-child { border-bottom: none; }
+  .mb-list-row:hover { background: rgba(79,70,229,.05); border-left-color: var(--indigo); }
+  .mb-list-inactive { opacity: .55; }
+
+  .mb-list-avatar { flex-shrink:0; }
+  .mb-list-main  { flex:1; min-width:0; }
+  .mb-list-name  { font-weight:700; font-size:.95rem; margin-bottom:2px; overflow-wrap:break-word; }
+  .mb-list-email { font-size:.8rem; color:var(--text-muted); margin-bottom:5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .mb-list-badges { display:flex; gap:4px; flex-wrap:wrap; }
+
+  .mb-list-actions { display:flex; gap:6px; flex-shrink:0; flex-wrap:wrap; justify-content:flex-end; }
+
+  @media(max-width:560px) {
+    .mb-list-row { flex-wrap:wrap; }
+    .mb-list-actions { width:100%; }
+    .mb-list-actions .btn { flex:1; }
+    .mb-summary-body { gap:var(--space-md); }
+    .mb-stat-divider { display:none; }
+  }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function handleDrop(e) {
+  e.preventDefault();
+  const file = e.dataTransfer.files[0];
+  if (!file) return;
+  const input = document.getElementById('bulk-file-input');
+  const dt = new DataTransfer();
+  dt.items.add(file);
+  input.files = dt.files;
+  document.getElementById('drop-label').textContent = file.name;
+  document.getElementById('drop-zone').style.borderColor = 'var(--border)';
+}
+(function() {
+  const input = document.getElementById('mb-q-input');
+  if (!input) return;
+  let t;
+  input.addEventListener('input', function() {
+    clearTimeout(t);
+    t = setTimeout(function() { input.form.submit(); }, 400);
+  });
+})();
+</script>
+{% endblock %}

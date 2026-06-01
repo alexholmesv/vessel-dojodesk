@@ -1,0 +1,313 @@
+{% extends "shared/base.html" %}
+{% from "shared/macros.html" import avatar_img, grade_badge, render_field, render_file_field, render_check %}
+
+{% block title %}{{ user.full_name }}{% endblock %}
+
+{% block back_button %}
+<div class="back-nav">
+  <a href="{{ url_for('admin.users_list') }}" class="back-btn">
+    ← {{ _('Back to Members') }}
+  </a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>{{ user.full_name }}</h1>
+  <div class="page-header-actions">
+
+    {% if user.id != current_user.id %}
+    {# Role assignment — only shown when current user can actually change the target's role #}
+    {% if current_user.is_superadmin or user.role in ('student', 'admin') %}
+    <form method="POST" action="{{ url_for('admin.set_role', user_id=user.id) }}"
+          style="display:inline-flex; gap:4px; align-items:center;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <select name="role" class="filter-select" style="min-width:110px;">
+        <option value="student"  {% if user.role=='student'  %}selected{% endif %}>{{ _('Student') }}</option>
+        <option value="admin"    {% if user.role=='admin'    %}selected{% endif %}>{{ _('Admin') }}</option>
+        {% if current_user.is_superadmin %}
+        <option value="sensei"   {% if user.role=='sensei'   %}selected{% endif %}>{{ _('Sensei') }}</option>
+        {% endif %}
+      </select>
+      <button type="submit" class="btn btn-secondary btn-sm">{{ _('Set role') }}</button>
+    </form>
+    {% endif %}
+
+    {# Delete #}
+    <form method="POST" action="{{ url_for('admin.delete_user', user_id=user.id) }}"
+          style="display:inline;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-danger btn-sm"
+              onclick="return confirm('Delete {{ user.full_name }}? This cannot be undone.')">{{ _('Delete') }}</button>
+    </form>
+    {% endif %}
+
+  </div>
+</div>
+
+{# ── Profile summary ── #}
+<div class="card mb-md">
+  <div class="card-body" style="display:flex; gap:var(--space-md); align-items:center; flex-wrap:wrap;">
+    {{ avatar_img(user, "avatar-lg") }}
+    <div>
+      <div style="font-weight:600; font-size:1rem;">{{ user.full_name }}</div>
+      <div style="font-size:.85rem; color:var(--gray-600); word-break:break-all;">{{ user.email }}</div>
+      <div class="mt-sm">{{ grade_badge(user) }}</div>
+      <div style="font-size:.8rem; color:var(--text-muted); margin-top:4px;">
+        {{ _('Joined') }} {{ user.created_at.strftime('%d %b %Y') if user.created_at else 'N/A' }}
+      </div>
+      {# Active/inactive status badge — visible to Senseis #}
+      {% if current_user.can_view_finances and user.role in ('student', 'admin', 'sensei') %}
+        <div style="margin-top:6px;">
+          {% if user.is_active_member %}
+            <span class="badge badge-green">● {{ _('Active member') }}</span>
+          {% else %}
+            <span class="badge badge-gray">○ {{ _('Inactive member') }}</span>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{# ── Grade card ── #}
+{% if user.grade %}
+{% set fg = user.belt_fg %}{% set ac = user.belt_accent %}
+{% set is_dan = user.grade and 'dan' in user.grade %}
+{% set dan_num = user.grade | replace('dan','') | int if is_dan else 0 %}
+<div class="grade-card mb-md" style="background:linear-gradient(135deg,{{ user.belt_color }} 0%, color-mix(in srgb,{{ user.belt_color }} 70%,#000) 100%); color:{{ fg }};{% if is_dan %} border:2px solid #c9a227; box-shadow:0 0 0 1px rgba(201,162,39,.3);{% endif %}">
+  {% if is_dan %}{% for i in range(dan_num) %}<span style="position:absolute;right:{{ 6 + i * 10 }}px;top:0;bottom:0;width:4px;background:rgba(255,255,255,.75);border-radius:2px;pointer-events:none;"></span>{% endfor %}{% endif %}
+  <div style="font-size:.75rem; text-transform:uppercase; letter-spacing:.1em; color:{{ ac }}; opacity:.8;">{{ _('Grade') }}</div>
+  <div class="grade-label" style="color:{{ fg }};">{{ user.grade_label }}</div>
+  {% if user.grade_awarded_date %}
+    <div style="font-size:.875rem; color:{{ ac }};">🗓 {{ user.grade_awarded_date.strftime('%d %b %Y') }}</div>
+  {% endif %}
+  {% if user.grade_awarded_by_name %}
+    <div style="font-size:.875rem; color:{{ ac }};">👤 {{ user.grade_awarded_by_name }}</div>
+  {% endif %}
+  {% if user.grade_validated %}
+    <div class="validated-badge" style="margin-top:4px; color:{{ ac }};">✓ {{ _('Officially validated') }}</div>
+    {% if user.validator %}<div style="font-size:.75rem; color:{{ fg }}; opacity:.6;">by {{ user.validator.full_name }}</div>{% endif %}
+  {% else %}
+    <div style="font-size:.8rem; color:{{ fg }}; opacity:.6; margin-top:4px;">{{ _('Not yet validated') }}</div>
+  {% endif %}
+  {% if user.diploma_filename %}
+    <a href="{{ url_for('static', filename='uploads/diplomas/' ~ user.diploma_filename) }}"
+       target="_blank" style="color:{{ ac }}; font-size:.85rem; margin-top:4px;">📜 {{ _('View diploma') }}</a>
+  {% endif %}
+</div>
+{% endif %}
+
+{# ── Personal info ── #}
+<div class="card mb-md">
+  <div class="card-header"><h3>{{ _('Personal information') }}</h3></div>
+  <div class="card-body">
+    {% macro row(label, value) %}
+      {% if value %}
+      <div style="display:flex; gap:var(--space-md); padding:6px 0; border-bottom:1px solid var(--border); flex-wrap:wrap;">
+        <div style="font-weight:600; color:var(--gray-600); min-width:140px; font-size:.85rem;">{{ label }}</div>
+        <div style="font-size:.9rem;">{{ value }}</div>
+      </div>
+      {% endif %}
+    {% endmacro %}
+    {{ row(_('Date of birth'), user.date_of_birth.strftime('%d %b %Y') if user.date_of_birth) }}
+    {{ row(_('Phone'), user.phone) }}
+    {{ row(_('Address'), user.address) }}
+    {{ row(_('Emergency contact'), user.emergency_contact) }}
+    {{ row(_('Emergency phone'), user.emergency_phone) }}
+    {% if not user.date_of_birth and not user.phone and not user.address %}
+      <p class="text-muted" style="font-size:.85rem;">{{ _('Profile not completed yet.') }}</p>
+    {% endif %}
+  </div>
+</div>
+
+{% if user.about_me %}
+<div class="card mb-md">
+  <div class="card-header"><h3>{{ _('About this member') }}</h3></div>
+  <div class="card-body" style="white-space:pre-line; font-size:.9rem;">{{ user.about_me }}</div>
+</div>
+{% endif %}
+
+{# ── Edit personal info — Senseis only ── #}
+{% if current_user.can_view_finances %}
+<div class="card mb-md">
+  <div class="card-header">
+    <h3>{{ _('Edit personal information') }}</h3>
+    <span class="badge badge-gold">{{ _('Sensei only') }}</span>
+  </div>
+  <div class="card-body">
+    <form method="POST" action="{{ url_for('admin.edit_user_profile', user_id=user.id) }}">
+      {{ profile_form.hidden_tag() }}
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:var(--space-md);">
+        {{ render_field(profile_form.first_name) }}
+        {{ render_field(profile_form.last_name) }}
+      </div>
+      {{ render_field(profile_form.date_of_birth) }}
+      {{ render_field(profile_form.phone) }}
+      {{ render_field(profile_form.address) }}
+      {{ render_field(profile_form.emergency_contact) }}
+      {{ render_field(profile_form.emergency_phone) }}
+      {{ render_field(profile_form.about_me) }}
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary btn-sm">{{ _('Save') }}</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+{# ── Change email — Senseis and KamiSama only ── #}
+{% if current_user.can_view_finances %}
+<div class="card mb-md">
+  <div class="card-header">
+    <h3>{{ _('Change email address') }}</h3>
+    <span class="badge badge-gold">{{ _('Sensei only') }}</span>
+  </div>
+  <div class="card-body">
+    <p style="font-size:.85rem; color:var(--text-muted); margin-bottom:var(--space-md);">
+      {{ _('Current email') }}: <strong>{{ user.email }}</strong>
+    </p>
+    <form method="POST" action="{{ url_for('admin.change_email', user_id=user.id) }}">
+      {{ email_form.hidden_tag() }}
+      {{ render_field(email_form.email) }}
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary btn-sm">{{ _('Update email') }}</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+{# ── Student finance info — Senseis and KamiSama only ── #}
+{% if current_user.can_view_finances and user.role in ('student', 'admin', 'sensei') %}
+<div class="card mb-md" style="border:2px solid var(--gold);">
+  <div class="card-header" style="background:var(--gold-light);">
+    <h3 style="color:#7a5e10;">💰 {{ _('Membership & Payment') }}</h3>
+    <span class="badge badge-gold">{{ _('Sensei only') }}</span>
+  </div>
+  <div class="card-body">
+    <div style="display:flex; gap:var(--space-lg); margin-bottom:var(--space-md); flex-wrap:wrap;">
+      <div>
+        <div style="font-size:.75rem; text-transform:uppercase; color:var(--text-muted);">{{ _('Monthly fee') }}</div>
+        <div style="font-size:1.4rem; font-weight:700; color:var(--green);">€{{ "%.2f"|format(user.monthly_fee or 0) }}</div>
+      </div>
+      <div>
+        <div style="font-size:.75rem; text-transform:uppercase; color:var(--text-muted);">{{ _('Membership status') }}</div>
+        <div style="font-size:1rem; font-weight:600; margin-top:4px;">
+          {% if user.is_active_member %}
+            <span style="color:var(--green);">● {{ _('Active') }}</span>
+          {% else %}
+            <span style="color:var(--gray-400);">○ {{ _('Inactive') }}</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <form method="POST" action="{{ url_for('admin.update_student_finance', user_id=user.id) }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="form-group">
+    <label for="monthly_fee">{{ _('Monthly fee') }} (€)</label>
+    <input type="number" id="monthly_fee" name="monthly_fee" step="0.01" min="0"
+           value="{{ user.monthly_fee or 0 }}">
+  </div>
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary btn-sm">{{ _('Save fee') }}</button>
+  </div>
+</form>
+
+<div style="margin-top:var(--space-md); padding-top:var(--space-md); border-top:1px solid var(--border);">
+  <div style="font-size:.8rem; font-weight:600; color:var(--gray-600); margin-bottom:var(--space-sm);">{{ _('Membership status') }}</div>
+  <form method="POST" action="{{ url_for('admin.toggle_active', user_id=user.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn btn-sm {% if user.is_active_member %}btn-secondary{% else %}btn-primary{% endif %}">
+      {% if user.is_active_member %}{{ _('Active — click to deactivate') }}{% else %}{{ _('Inactive — click to activate') }}{% endif %}
+    </button>
+  </form>
+</div>
+  </div>
+</div>
+{% endif %}
+
+{# ── Grade assignment ── #}
+<div class="card mb-md">
+  <div class="card-header"><h3>{{ _('Assign / validate grade') }}</h3></div>
+  <div class="card-body">
+    <form method="POST" action="{{ url_for('admin.assign_grade', user_id=user.id) }}" enctype="multipart/form-data">
+      {{ grade_form.hidden_tag() }}
+      {{ render_field(grade_form.grade) }}
+      {{ render_field(grade_form.grade_awarded_date) }}
+      {{ render_field(grade_form.grade_awarded_by_name, placeholder="e.g. Sensei Tanaka") }}
+      <div class="form-group">
+        {{ grade_form.diploma.label }}
+        <div id="diploma-drop-zone"
+             onclick="document.getElementById('diploma-file-input').click()"
+             ondragover="event.preventDefault(); this.classList.add('dz-hover');"
+             ondragleave="this.classList.remove('dz-hover');"
+             ondrop="handleDiplomaDrop(event)"
+             style="border:2px dashed rgba(99,102,241,.4); border-radius:var(--radius-md); padding:var(--space-md); text-align:center; cursor:pointer; background:rgba(79,70,229,.04); transition:border-color .2s, background .2s;">
+          <div style="font-size:1.4rem; margin-bottom:4px;">📜</div>
+          <div id="diploma-drop-label" style="font-size:.875rem; font-weight:600; color:var(--text);">{{ _('Click to choose a file') }}</div>
+          <div style="font-size:.75rem; color:var(--text-muted); margin-top:3px;">{{ _('or drag and drop · PDF, JPG, PNG') }}</div>
+        </div>
+        {{ grade_form.diploma(id="diploma-file-input", style="display:none;") }}
+        {% if grade_form.diploma.errors %}
+          <div class="field-errors">{% for e in grade_form.diploma.errors %}<div>{{ e }}</div>{% endfor %}</div>
+        {% endif %}
+      </div>
+      {{ render_check(grade_form.is_validated) }}
+      <div class="form-actions">
+        {{ grade_form.submit(class="btn btn-primary") }}
+      </div>
+    </form>
+  </div>
+</div>
+
+{# ── Attendance history ── #}
+{% set attended = user.registrations | selectattr('attended') | list %}
+{% if attended %}
+<div class="card">
+  <div class="card-header"><h3>{{ _('Events attended') }} ({{ attended | length }})</h3></div>
+  {% for reg in attended | sort(attribute='event.event_date', reverse=True) %}
+  <div style="padding:var(--space-sm) var(--space-md); border-bottom:1px solid var(--border); font-size:.875rem;">
+    <strong>{{ reg.event.title }}</strong>
+    <span class="text-muted"> — {{ reg.event.event_date.strftime('%d %b %Y') }}</span>
+    {% if reg.event.is_paid_event %}
+      <span class="badge {% if reg.paid %}badge-green{% else %}badge-red{% endif %}" style="margin-left:4px;">
+        {% if reg.paid %}{{ _('Paid') }}{% else %}{{ _('Unpaid') }}{% endif %}
+      </span>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.getElementById('diploma-file-input').addEventListener('change', function() {
+    if (this.files && this.files[0])
+      document.getElementById('diploma-drop-label').textContent = this.files[0].name;
+  });
+
+  function handleDiplomaDrop(e) {
+    e.preventDefault();
+    document.getElementById('diploma-drop-zone').classList.remove('dz-hover');
+    const file = e.dataTransfer.files[0];
+    if (!file) return;
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    document.getElementById('diploma-file-input').files = dt.files;
+    document.getElementById('diploma-drop-label').textContent = file.name;
+  }
+
+  document.getElementById('diploma-drop-zone').addEventListener('dragover', function() {
+    this.style.borderColor = 'var(--indigo)';
+    this.style.background  = 'rgba(79,70,229,.08)';
+  });
+  document.getElementById('diploma-drop-zone').addEventListener('dragleave', function() {
+    this.style.borderColor = 'rgba(99,102,241,.4)';
+    this.style.background  = 'rgba(79,70,229,.04)';
+  });
+</script>
+{% endblock %}

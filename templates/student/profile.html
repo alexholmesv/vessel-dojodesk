@@ -1,0 +1,251 @@
+{% extends "shared/base.html" %}
+{% from "shared/macros.html" import grade_badge %}
+
+{% block title %}{{ _('My Profile') }}{% endblock %}
+
+{% block content %}
+{% set attended = user.registrations | selectattr('attended') | list %}
+
+<div class="prof-layout">
+
+  {# ═══ LEFT — Hero + Grade ═══ #}
+  <div class="prof-left">
+
+    {# Hero card #}
+    <div class="card card-vivid">
+      <div class="prof-hero-body">
+
+        <div class="prof-avatar-ring">
+          {% if user.avatar_filename %}
+            <img src="{{ url_for('static', filename='uploads/avatars/' ~ user.avatar_filename) }}"
+                 class="prof-avatar-img" alt="{{ user.full_name }}">
+          {% else %}
+            <div class="prof-avatar-placeholder">{{ user.first_name[0] | upper if user.first_name else '?' }}</div>
+          {% endif %}
+        </div>
+
+        <div class="prof-name">{{ user.full_name }}</div>
+        <div class="prof-email">{{ user.email }}</div>
+        <div style="margin:var(--space-sm) 0;">{{ grade_badge(user) }}</div>
+        <div class="prof-since">📅 {{ _('Member since') }} {{ user.created_at.strftime('%B %Y') }}</div>
+
+        <div class="prof-actions">
+          <a href="{{ url_for('student.profile_edit') }}" class="btn btn-primary btn-sm">✏ {{ _('Edit') }}</a>
+          <a href="{{ url_for('student.change_password') }}" class="btn btn-secondary btn-sm">🔑 {{ _('Password') }}</a>
+          <a href="{{ url_for('student.inactivity_periods') }}" class="btn btn-secondary btn-sm" style="width:100%;">🏖️ {{ _('Inactivity periods') }}</a>
+        </div>
+      </div>
+    </div>
+
+    {# Grade card #}
+    {% if user.grade %}
+    {% set fg = user.belt_fg %}{% set ac = user.belt_accent %}
+    {% set is_dan = 'dan' in user.grade %}
+    {% set dan_num = user.grade | replace('dan','') | int if is_dan else 0 %}
+    <div class="grade-card" style="background:linear-gradient(135deg,{{ user.belt_color }} 0%, color-mix(in srgb,{{ user.belt_color }} 70%,#000) 100%); color:{{ fg }};{% if is_dan %} border:2px solid #c9a227; box-shadow:0 0 0 1px rgba(201,162,39,.3);{% endif %}">
+      {% if is_dan %}{% for i in range(dan_num) %}<span style="position:absolute;right:{{ 6 + i*10 }}px;top:0;bottom:0;width:4px;background:rgba(255,255,255,.75);border-radius:2px;pointer-events:none;"></span>{% endfor %}{% endif %}
+      <div style="font-size:.68rem; text-transform:uppercase; letter-spacing:.12em; color:{{ ac }}; opacity:.85;">{{ _('Grade') }}</div>
+      <div class="grade-label" style="color:{{ fg }};">{{ user.grade_label }}</div>
+      {% if user.grade_awarded_date %}
+        <div style="font-size:.82rem; color:{{ ac }};">🗓 {{ _('Awarded') }}: {{ user.grade_awarded_date.strftime('%d %b %Y') }}</div>
+      {% endif %}
+      {% if user.grade_awarded_by_name %}
+        <div style="font-size:.82rem; color:{{ ac }};">👤 {{ _('Sensei') }}: {{ user.grade_awarded_by_name }}</div>
+      {% endif %}
+      {% if user.grade_validated %}
+        <div class="validated-badge" style="color:{{ ac }}; margin-top:6px;">✓ {{ _('Officially validated') }}</div>
+        {% if user.validator %}<div style="font-size:.72rem; color:{{ fg }}; opacity:.65;">{{ _('by') }} {{ user.validator.full_name }}</div>{% endif %}
+      {% else %}
+        <div style="font-size:.78rem; color:{{ fg }}; opacity:.6; margin-top:6px;">{{ _('Awaiting validation') }}</div>
+      {% endif %}
+      {% if user.diploma_filename %}
+        {% set dip_url = url_for('static', filename='uploads/diplomas/' ~ user.diploma_filename) %}
+        {% set dip_ext = user.diploma_filename.rsplit('.', 1)[-1].lower() %}
+        <a href="{{ dip_url }}" target="_blank" style="display:inline-block; margin-top:8px;">
+          {% if dip_ext in ('jpg','jpeg','png','webp','gif') %}
+            <img src="{{ dip_url }}"
+                 style="max-height:80px; max-width:100%; object-fit:cover; border-radius:var(--radius-sm); border:2px solid rgba(255,255,255,.2); box-shadow:0 2px 8px rgba(0,0,0,.35);"
+                 alt="{{ _('Diploma') }}">
+            <div style="font-size:.72rem; color:{{ ac }}; margin-top:4px; opacity:.85;">📜 {{ _('View diploma') }}</div>
+          {% else %}
+            <div style="display:inline-flex; align-items:center; gap:6px; background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.2); border-radius:var(--radius-sm); padding:6px 10px;">
+              <span style="font-size:1.2rem;">📄</span>
+              <span style="font-size:.8rem; color:{{ ac }}; font-weight:600;">{{ _('View diploma') }} (PDF)</span>
+            </div>
+          {% endif %}
+        </a>
+      {% endif %}
+    </div>
+    {% endif %}
+
+  </div>
+
+  {# ═══ RIGHT — Info + About + Events ═══ #}
+  <div class="prof-right">
+
+    {# Personal information #}
+    <div class="card" style="background:linear-gradient(135deg,rgba(79,70,229,.1) 0%,rgba(124,58,237,.05) 60%,transparent 100%); border-color:rgba(79,70,229,.22);">
+      <div class="card-header" style="background:rgba(79,70,229,.1); border-bottom-color:rgba(79,70,229,.2);">
+        <h3>👤 {{ _('Personal information') }}</h3>
+        {% if not user.date_of_birth and not user.phone and not user.address %}
+          <a href="{{ url_for('student.profile_edit') }}" class="btn btn-secondary btn-sm">{{ _('Complete profile') }} →</a>
+        {% endif %}
+      </div>
+      <div class="card-body">
+        {% macro info_cell(label, value) %}
+          {% if value %}
+          <div class="prof-info-cell">
+            <div class="prof-info-label">{{ label }}</div>
+            <div class="prof-info-value">{{ value }}</div>
+          </div>
+          {% endif %}
+        {% endmacro %}
+        {% if user.date_of_birth or user.phone or user.address or user.emergency_contact or user.emergency_phone %}
+        <div class="prof-info-grid">
+          {{ info_cell(_('Date of birth'), user.date_of_birth.strftime('%d %b %Y') if user.date_of_birth) }}
+          {{ info_cell(_('Phone'), user.phone) }}
+          {{ info_cell(_('Address'), user.address) }}
+          {{ info_cell(_('Emergency contact'), user.emergency_contact) }}
+          {{ info_cell(_('Emergency phone'), user.emergency_phone) }}
+        </div>
+        {% else %}
+          <p class="text-muted" style="font-size:.85rem; margin:0;">
+            <a href="{{ url_for('student.profile_edit') }}">{{ _('Complete your profile') }} →</a>
+          </p>
+        {% endif %}
+      </div>
+    </div>
+
+    {# About me #}
+    {% if user.about_me %}
+    <div class="card" style="background:linear-gradient(135deg,rgba(212,165,116,.15) 0%,rgba(212,165,116,.06) 100%); border-color:rgba(212,165,116,.35);">
+      <div class="card-header" style="background:rgba(212,165,116,.1); border-bottom-color:rgba(212,165,116,.25);">
+        <h3 style="color:var(--gold);">💬 {{ _('About me') }}</h3>
+      </div>
+      <div class="card-body" style="white-space:pre-line; font-size:.9rem; line-height:1.65;">{{ user.about_me }}</div>
+    </div>
+    {% endif %}
+
+    {# Events attended #}
+    {% if attended %}
+    <div class="card" style="background:linear-gradient(135deg,rgba(16,163,74,.1) 0%,rgba(16,163,74,.04) 100%); border-color:rgba(16,163,74,.3);">
+      <div class="card-header" style="background:rgba(16,163,74,.08); border-bottom-color:rgba(16,163,74,.2);">
+        <h3 style="color:var(--green);">🥋 {{ _('Events attended') }}</h3>
+        <span class="badge badge-green">{{ attended | length }}</span>
+      </div>
+      <div class="prof-events-list">
+        {% for reg in attended | sort(attribute='event.event_date', reverse=True) %}
+        <div class="prof-event-row">
+          <div>
+            <div style="font-weight:600; font-size:.875rem; line-height:1.3;">{{ reg.event.title }}</div>
+            <div style="font-size:.75rem; color:var(--text-muted); margin-top:2px;">{{ reg.event.event_date.strftime('%d %b %Y') }}</div>
+          </div>
+          {% if reg.event.is_paid_event %}
+            <span class="badge {% if reg.paid %}badge-green{% else %}badge-red{% endif %}" style="flex-shrink:0;">
+              {% if reg.paid %}{{ _('Paid') }}{% else %}{{ _('Unpaid') }}{% endif %}
+            </span>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+  </div>
+
+</div>
+{% endblock %}
+
+{% block styles %}
+<style>
+  /* ── 2-column grid layout ── */
+  .prof-layout {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-md);
+    align-items: start;
+  }
+  @media (min-width: 700px) {
+    .prof-layout { grid-template-columns: 260px 1fr; }
+  }
+  .prof-left, .prof-right { display: flex; flex-direction: column; gap: var(--space-md); }
+
+  /* ── Hero body ── */
+  .prof-hero-body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: var(--space-lg) var(--space-md);
+    gap: 5px;
+  }
+
+  /* ── Avatar ── */
+  .prof-avatar-ring {
+    width: 92px; height: 92px;
+    border-radius: 50%;
+    border: 3px solid rgba(255,255,255,.35);
+    box-shadow: 0 0 0 2px rgba(255,255,255,.12), 0 6px 24px rgba(0,0,0,.45);
+    overflow: hidden;
+    flex-shrink: 0;
+    margin-bottom: 8px;
+  }
+  .prof-avatar-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .prof-avatar-placeholder {
+    width: 100%; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 2.2rem; font-weight: 800;
+    background: rgba(255,255,255,.1);
+    color: rgba(255,255,255,.65);
+    font-family: var(--font-display);
+  }
+
+  /* ── Hero text ── */
+  .prof-name  { font-size: 1.15rem; font-weight: 800; color: #fff; letter-spacing: .01em; line-height: 1.2; }
+  .prof-email { font-size: .78rem; color: rgba(255,255,255,.5); word-break: break-all; margin-top: 1px; }
+  .prof-since { font-size: .7rem; color: rgba(255,255,255,.38); text-transform: uppercase; letter-spacing: .07em; margin-top: 5px; }
+
+  /* ── Hero action buttons ── */
+  .prof-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    width: 100%;
+    margin-top: var(--space-sm);
+    justify-content: center;
+  }
+  .prof-actions .btn { flex: 1; min-width: 80px; }
+
+  /* ── Personal info 2-col grid ── */
+  .prof-info-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-sm) var(--space-lg);
+  }
+  @media (max-width: 480px) {
+    .prof-info-grid { grid-template-columns: 1fr; }
+  }
+  .prof-info-cell {
+    padding: 6px 0;
+    border-bottom: 1px solid rgba(99,102,241,.15);
+  }
+  .prof-info-label {
+    font-size: .65rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .09em; color: var(--text-muted); margin-bottom: 2px;
+  }
+  .prof-info-value { font-size: .9rem; color: var(--text); }
+
+  /* ── Events list ── */
+  .prof-events-list { max-height: 260px; overflow-y: auto; }
+  .prof-event-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-sm);
+    padding: var(--space-sm) var(--space-md);
+    border-bottom: 1px solid var(--border);
+  }
+  .prof-event-row:last-child { border-bottom: none; }
+  .prof-event-row:hover { background: rgba(16,163,74,.04); }
+</style>
+{% endblock %}

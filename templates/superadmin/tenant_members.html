@@ -1,0 +1,95 @@
+{% extends "shared/base.html" %}
+{% from "shared/macros.html" import avatar_img, grade_badge %}
+
+{% block title %}{{ tenant.name }} — Members{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div style="display:flex; align-items:center; gap:var(--space-md);">
+    <div style="width:40px; height:40px;">
+        {% if tenant.dojo_logo_filename %}
+            <img src="{{ url_for('static', filename='uploads/logos/' ~ tenant.dojo_logo_filename) }}" style="width:100%; height:100%; object-fit:contain;">
+        {% else %}
+            <span style="font-size:2rem;">🥋</span>
+        {% endif %}
+    </div>
+    <h1>{{ tenant.name }} <small style="color:var(--gray-500); font-size:1rem;">{{ _('Members') }}</small></h1>
+  </div>
+  <a href="{{ url_for('superadmin.dashboard') }}" class="btn btn-secondary btn-sm">← {{ _('Back to Dojos') }}</a>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2 style="margin:0;">{{ _('Dojo Staff & Members') }}</h2>
+  </div>
+  
+  {# SENSEIS SECTION - Display senseis assigned to this dojo #}
+  {% if senseis %}
+  <div style="background:var(--gray-50); padding:var(--space-sm) var(--space-md); border-bottom:2px solid var(--border);">
+    <strong style="color:var(--gray-700); font-size:0.85rem; text-transform:uppercase; letter-spacing:0.5px;">👤 Senseis ({{ senseis|length }})</strong>
+  </div>
+  {% for s in senseis %}
+  <div style="padding:var(--space-md); border-bottom:1px solid var(--border); display:flex; align-items:center; gap:var(--space-md); flex-wrap:wrap; background:var(--gray-25);">
+    {{ avatar_img(s) }}
+    
+    <div style="flex:1; min-width:200px;">
+      <div style="font-weight:600;">{{ s.full_name }}</div>
+      <div style="font-size:0.85rem; color:var(--gray-600);">{{ s.email }}</div>
+      <div style="margin-top:4px;">
+        {{ grade_badge(s) }}
+        <span class="badge badge-purple">{{ _('Sensei') }}</span>
+      </div>
+    </div>
+
+    <div style="display:flex; align-items:center; gap:var(--space-sm);">
+      <span class="badge badge-gray">{{ _('Multi-dojo access') }}</span>
+    </div>
+  </div>
+  {% endfor %}
+  {% endif %}
+  
+  {# REGULAR MEMBERS SECTION - Admins and Students #}
+  {% if users %}
+  <div style="background:var(--gray-50); padding:var(--space-sm) var(--space-md); border-bottom:2px solid var(--border);">
+    <strong style="color:var(--gray-700); font-size:0.85rem; text-transform:uppercase; letter-spacing:0.5px;">👥 Admins & Students ({{ users|length }})</strong>
+  </div>
+  {% endif %}
+  
+  {% for u in users %}
+  <div style="padding:var(--space-md); border-bottom:1px solid var(--border); display:flex; align-items:center; gap:var(--space-md); flex-wrap:wrap;">
+    {{ avatar_img(u) }}
+    
+    <div style="flex:1; min-width:200px;">
+      <div style="font-weight:600;">{{ u.full_name }}</div>
+      <div style="font-size:0.85rem; color:var(--gray-600);">{{ u.email }}</div>
+      <div style="margin-top:4px;">
+        {{ grade_badge(u) }}
+      </div>
+    </div>
+
+    {# ROLE MANAGEMENT SECTION #}
+    <div style="display:flex; align-items:center; gap:var(--space-sm); flex-wrap:wrap;">
+      
+      {# Role Selection Dropdown #}
+      <form action="{{ url_for('superadmin.update_user_role', user_id=u.id) }}" method="POST" style="display:inline-flex; align-items:center;">
+        {% if csrf_token is defined %}
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% endif %}
+        
+        <select name="role" class="filter-select" onchange="this.form.submit()" style="min-width:100px;">
+          <option value="student" {{ 'selected' if u.role == 'student' }}>{{ _('Student') }}</option>
+          <option value="admin" {{ 'selected' if u.role == 'admin' }}>{{ _('Admin') }}</option>
+        </select>
+      </form>
+
+    </div>
+  </div>
+  {% else %}
+  {% if not senseis %}
+  <div class="card-body">
+    <p class="text-muted">{{ _('No members found in this dojo.') }}</p>
+  </div>
+  {% endif %}
+  {% endfor %}
+</div>
+{% endblock %}

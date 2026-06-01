@@ -1,0 +1,187 @@
+{% extends "shared/base.html" %}
+{% from "shared/macros.html" import avatar_img %}
+
+{% block title %}{{ _('Roster') }}: {{ event.title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>{{ event.title }}</h1>
+  <div class="page-header-actions">
+    <a href="{{ url_for('admin.export_event', event_id=event.id) }}" class="btn btn-secondary btn-sm">⬇ CSV</a>
+    <a href="{{ url_for('admin.events_list') }}" class="btn btn-secondary btn-sm">← {{ _('Back') }}</a>
+  </div>
+</div>
+
+<div style="font-size:.875rem; color:var(--gray-600); margin-bottom:var(--space-md);">
+  📅 {{ event.event_date.strftime('%d %b %Y, %H:%M') }}
+  {% if event.location %} · 📍 {{ event.location }}{% endif %}
+  · {{ event.fee_display }}
+</div>
+
+<div style="display:flex; flex-wrap:wrap; gap:var(--space-sm); margin-bottom:var(--space-lg);">
+  <span class="badge badge-green">{{ event.rsvp_yes | length }} {{ _("RSVP'd") }}</span>
+  <span class="badge badge-black">{{ event.confirmed_attendees | length }} {{ _('Attended') }}</span>
+  {% if event.is_paid_event %}
+    {% set paid_count = event.registrations | selectattr('paid') | list | length %}
+    {% set unpaid_rsvp = event.rsvp_yes | length - paid_count %}
+    <span class="badge badge-gold">{{ paid_count }} {{ _('Paid') }}</span>
+    {% if unpaid_rsvp > 0 %}
+      <span class="badge badge-red">{{ unpaid_rsvp }} {{ _('Unpaid') }}</span>
+    {% endif %}
+  {% endif %}
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h3>{{ _('Member roster') }}</h3>
+    <div style="display:flex; gap:var(--space-md); margin-left:auto;">
+      <label class="toggle-wrap">
+        {{ _('All attended') }}
+        <span class="toggle">
+          <input type="checkbox" id="toggle-all-attended" onchange="toggleAll('attended_ids', this.checked)">
+          <span class="toggle-track"></span>
+        </span>
+      </label>
+      {% if event.is_paid_event %}
+      <label class="toggle-wrap">
+        {{ _('All paid') }}
+        <span class="toggle toggle-gold">
+          <input type="checkbox" id="toggle-all-paid" onchange="toggleAll('paid_ids', this.checked)">
+          <span class="toggle-track"></span>
+        </span>
+      </label>
+      {% endif %}
+    </div>
+  </div>
+  <form method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <script>
+    const CSRF_TOKEN = {{ csrf_token() | tojson }};
+    const UPDATE_URL = {{ url_for('admin.event_roster_update', event_id=event.id) | tojson }};
+
+    function toggleAll(name, checked) {
+      document.querySelectorAll('input[name="' + name + '"]').forEach(b => {
+        if (b.checked !== checked) {
+          b.checked = checked;
+          b.dispatchEvent(new Event('change'));
+        }
+      });
+    }
+
+    function saveToggle(userId, field, value) {
+      const body = new URLSearchParams({user_id: userId, field: field, value: value, csrf_token: CSRF_TOKEN});
+      fetch(UPDATE_URL, {method: 'POST', headers: {'X-Requested-With': 'XMLHttpRequest'}, body: body})
+        .then(r => r.json())
+        .catch(() => {});
+    }
+    </script>
+
+    {% for user, reg in roster %}
+    <div class="roster-row" id="row-{{ user.id }}"
+         style="{% if reg and reg.attended %}background:var(--green-light);{% endif %}transition:background .2s;">
+      {{ avatar_img(user) }}
+      <div style="flex:1; min-width:0;">
+        <div style="font-weight:600; font-size:.9rem;">{{ user.full_name }}</div>
+        <div style="font-size:.78rem; color:var(--gray-600);">{{ user.grade_label }}</div>
+        <div style="margin-top:3px;">
+          {% if reg and reg.wants_to_attend == True %}
+            <span class="badge badge-green" style="font-size:.7rem;">✓ {{ _("RSVP'd") }}</span>
+          {% elif reg and reg.wants_to_attend == False %}
+            <span class="badge badge-gray" style="font-size:.7rem;">✗ {{ _('Declined') }}</span>
+          {% else %}
+            <span style="font-size:.75rem; color:var(--text-muted);">{{ _('No RSVP') }}</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="roster-checks">
+        <label class="toggle-wrap">
+          {{ _('Attended') }}
+          <span class="toggle">
+            <input type="checkbox" name="attended_ids" value="{{ user.id }}"
+                   data-row="row-{{ user.id }}"
+                   {% if reg and reg.attended %}checked{% endif %}
+                   onchange="onAttendChange(this); saveToggle({{ user.id }}, 'attended', this.checked)">
+            <span class="toggle-track"></span>
+          </span>
+          {% if reg and reg.attended_at %}
+            <span class="meta">{{ reg.attended_at.strftime('%d %b') }}</span>
+          {% endif %}
+        </label>
+
+        {% if event.is_paid_event %}
+        {% set is_free = reg and reg.is_free %}
+        <label class="toggle-wrap toggle-gold">
+          {{ _('Paid') }}
+          <span class="toggle toggle-gold" id="paid-toggle-{{ user.id }}"
+                style="{% if is_free %}opacity:.35; pointer-events:none;{% endif %}">
+            <input type="checkbox" name="paid_ids" value="{{ user.id }}"
+                   {% if reg and reg.paid %}checked{% endif %}
+                   {% if is_free %}disabled{% endif %}
+                   onchange="onPaidChange(this); saveToggle({{ user.id }}, 'paid', this.checked)">
+            <span class="toggle-track"></span>
+          </span>
+          {% if reg and reg.paid and reg.paid_at %}
+            <span class="meta paid-meta">{{ reg.paid_at.strftime('%d %b') }}</span>
+          {% elif not reg or not reg.paid %}
+            <span class="meta paid-meta" style="color:var(--red);">{{ _('Unpaid') }}</span>
+          {% endif %}
+        </label>
+        {% if user.is_sensei %}
+        <label class="toggle-wrap" style="font-size:.72rem; color:var(--gray-500);">
+          {{ _('Free') }}
+          <span class="toggle">
+            <input type="checkbox" name="free_ids" value="{{ user.id }}"
+                   {% if is_free %}checked{% endif %}
+                   onchange="onFreeChange(this, {{ user.id }}); saveToggle({{ user.id }}, 'free', this.checked)">
+            <span class="toggle-track"></span>
+          </span>
+        </label>
+        {% endif %}
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+
+    <script>
+    function onAttendChange(input) {
+      const row = document.getElementById(input.dataset.row);
+      if (row) row.style.background = input.checked ? 'var(--green-light)' : '';
+    }
+    function onPaidChange(input) {
+      const meta = input.closest('.toggle-wrap').querySelector('.paid-meta');
+      if (!meta) return;
+      if (input.checked) {
+        meta.style.color = 'var(--text-muted)';
+        meta.textContent = '✓';
+      } else {
+        meta.style.color = 'var(--red)';
+        meta.textContent = '{{ _("Unpaid") }}';
+      }
+    }
+    function onFreeChange(input, userId) {
+      const paidToggle = document.getElementById('paid-toggle-' + userId);
+      if (!paidToggle) return;
+      const paidLabel  = paidToggle.closest('.toggle-wrap');
+      const paidInput  = paidToggle.querySelector('input[type=checkbox]');
+      const meta       = paidLabel ? paidLabel.querySelector('.paid-meta') : null;
+      if (input.checked) {
+        paidToggle.style.opacity = '.35';
+        paidToggle.style.pointerEvents = 'none';
+        if (paidInput)  { paidInput.checked = false; paidInput.disabled = true; }
+        if (meta)         meta.style.display = 'none';
+      } else {
+        paidToggle.style.opacity = '1';
+        paidToggle.style.pointerEvents = '';
+        if (paidInput)  paidInput.disabled = false;
+        if (meta)         meta.style.display = '';
+      }
+    }
+    </script>
+
+    <div style="padding:var(--space-md); border-top:1px solid var(--border);">
+      <button type="submit" class="btn btn-primary btn-block">{{ _('Save roster') }}</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

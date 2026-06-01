@@ -1,0 +1,320 @@
+{% extends "shared/base.html" %}
+{% from "shared/macros.html" import render_field, render_check %}
+
+{% block title %}{% if edit %}{{ _('Edit Event') }}{% else %}{{ _('New event') }}{% endif %}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>{% if edit %}{{ _('Edit Event') }}{% else %}{{ _('New event') }}{% endif %}</h1>
+  <a href="{{ url_for('admin.events_list') }}" class="btn btn-secondary">← {{ _('Events') }}</a>
+</div>
+
+<div style="max-width:600px; margin:0 auto;">
+  <div class="card" style="background:linear-gradient(160deg,rgba(79,70,229,.09) 0%,rgba(124,58,237,.05) 60%,transparent 100%); border-color:rgba(79,70,229,.22);">
+    <div class="card-body">
+      <form method="POST">
+        {{ form.hidden_tag() }}
+
+        <h3 style="font-family:'Outfit',system-ui,sans-serif; font-size:1rem; font-weight:700; color:var(--gray-600); text-transform:uppercase; letter-spacing:.12em; margin-bottom:var(--space-md);">{{ _('Event details') }}</h3>
+        {{ render_field(form.title, placeholder="e.g. Summer Grading") }}
+        {{ render_field(form.description) }}
+        {{ render_field(form.event_date) }}
+        {{ render_field(form.location, placeholder="e.g. Main Dojo Hall") }}
+        {{ render_check(form.is_past) }}
+        {{ render_check(form.is_hdki_passport) }}
+
+        <h3 style="font-family:'Outfit',system-ui,sans-serif; font-size:1rem; font-weight:700; color:var(--gray-600); text-transform:uppercase; letter-spacing:.12em; margin:var(--space-lg) 0 var(--space-md);">{{ _('Membership & Payment') }}</h3>
+
+        {{ render_check(form.is_paid_event) }}
+
+        <div id="fee-fields" style="display:{% if form.is_paid_event.data %}block{% else %}none{% endif %};">
+          <div class="two-col">
+            <div class="form-group">
+              <label>{{ _('Fee amount') }}</label>
+              <input type="number" id="fee_amount" name="fee_amount" step="0.01" min="0"
+                     value="{{ '%.2f'|format(form.fee_amount.data or 0) }}">
+              {% if edit and event.cost_items %}
+              <div style="font-size:.75rem; color:var(--text-muted); margin-top:4px;">{{ _('Auto-updated from cost settings below') }}</div>
+              {% endif %}
+            </div>
+            <div class="form-group">
+              {{ render_field(form.fee_currency) }}
+            </div>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          {{ form.submit(class="btn btn-primary") }}
+          <a href="{{ url_for('admin.events_list') }}" class="btn btn-secondary">{{ _('Cancel') }}</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  {# ── Cost items — Admin and up, paid events only ── #}
+  {% if current_user.is_admin %}
+  <div id="cost-card" class="card" style="margin-top:var(--space-lg); border:2px solid var(--gold); display:{% if form.is_paid_event.data %}block{% else %}none{% endif %};">
+    <div class="card-header" style="background:var(--gold-light);">
+      <h3 style="font-family:'Outfit',system-ui,sans-serif; font-size:1rem; font-weight:700; color:#7a5e10; text-transform:uppercase; letter-spacing:.12em;">💸 {{ _('Event Costs') }}</h3>
+      {% if edit and event.cost_items %}
+        <span style="font-size:.85rem; color:#7a5e10; font-weight:600;">
+          Total: €{{ "%.2f"|format(event.total_cost) }}
+        </span>
+      {% endif %}
+    </div>
+    <div class="card-body">
+      {% if edit %}
+
+      {# Existing cost items — rendered and updated via JS #}
+      <table id="cost-items-table" style="width:100%; border-collapse:collapse; margin-bottom:var(--space-md); font-size:.875rem; {% if not event.cost_items %}display:none;{% endif %}">
+        <thead>
+          <tr>
+            <th style="text-align:left; padding:6px 8px; border-bottom:1px solid var(--border); color:var(--gray-600); font-size:.75rem; text-transform:uppercase;">{{ _('Concept') }}</th>
+            <th style="text-align:right; padding:6px 8px; border-bottom:1px solid var(--border); color:var(--gray-600); font-size:.75rem; text-transform:uppercase;">{{ _('Cost') }}</th>
+            <th style="padding:6px 8px; border-bottom:1px solid var(--border);"></th>
+          </tr>
+        </thead>
+        <tbody id="cost-items-body">
+          {% for item in event.cost_items %}
+          <tr id="cost-row-{{ item.id }}">
+            <td style="padding:8px; border-bottom:1px solid var(--border);">{{ item.concept }}</td>
+            <td style="padding:8px; border-bottom:1px solid var(--border); text-align:right; color:var(--expenses, #f87171);">€{{ "%.2f"|format(item.cost) }}</td>
+            <td style="padding:8px; border-bottom:1px solid var(--border); text-align:right;">
+              <button class="btn btn-sm btn-danger cost-delete-btn"
+                      data-cost-id="{{ item.id }}"
+                      data-url="{{ url_for('admin.event_cost_delete', cost_id=item.id) }}"
+                      style="min-height:28px; padding:2px 8px; font-size:.75rem;">✕</button>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colspan="3" style="padding:8px; text-align:right; font-weight:700; font-size:.9rem;">
+              {{ _('Total') }}: <span id="cost-total-inline">€{{ "%.2f"|format(event.total_cost) }}</span>
+            </td>
+          </tr>
+        </tfoot>
+      </table>
+      <p id="cost-empty-msg" class="text-muted" style="font-size:.875rem; margin-bottom:var(--space-md); {% if event.cost_items %}display:none;{% endif %}">{{ _('No cost items yet.') }}</p>
+
+      {# Add new cost item — AJAX #}
+      <form id="cost-add-form"
+            data-url="{{ url_for('admin.event_cost_add', event_id=event.id) }}"
+            data-csrf="{{ csrf_token() }}"
+            onsubmit="costAdd(event)">
+        <div class="two-col">
+          <div class="form-group">
+            <label>{{ _('Concept') }}</label>
+            <input type="text" id="cost-concept" name="concept" class="form-control" placeholder="{{ _('e.g. Venue hire') }}" required>
+          </div>
+          <div class="form-group">
+            <label>{{ _('Cost') }} (€)</label>
+            <input type="number" id="cost-amount" name="cost" class="form-control" placeholder="0.00" step="0.01" min="0" required>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-secondary btn-sm">+ {{ _('Add cost item') }}</button>
+      </form>
+
+      {# ── Cost per student calculator ── #}
+      {% if event.cost_items %}
+      <div style="margin-top:var(--space-lg); border-top:1px solid var(--border); padding-top:var(--space-md);">
+        <h3 style="font-family:'Outfit',system-ui,sans-serif; font-size:1rem; font-weight:700; color:var(--gray-600); text-transform:uppercase; letter-spacing:.12em; margin-bottom:var(--space-md);">{{ _('Per-student cost') }}</h3>
+
+        {# Live calculator preview #}
+        <div style="background:var(--gray-50); border-radius:var(--radius-sm); padding:var(--space-md); margin-bottom:var(--space-md);">
+          <div class="two-col" style="margin-bottom:var(--space-sm);">
+            <div>
+              <div style="font-size:.78rem; color:var(--text-muted); margin-bottom:2px;">{{ _('Total event cost') }}</div>
+              <div style="font-size:1.1rem; font-weight:700; color:var(--red);">€{{ "%.2f"|format(event.total_cost) }}</div>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label>{{ _('Expected attendees') }}</label>
+              <input type="number" id="calc-attendees" min="1"
+                     value="{{ event.expected_attendance or active_student_count }}">
+            </div>
+          </div>
+          <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:var(--space-sm); margin-top:var(--space-sm);">
+            <div>
+              <div style="font-size:.78rem; color:var(--text-muted); margin-bottom:2px;">{{ _('Cost per student') }}</div>
+              <div id="calc-result" style="font-size:1.4rem; font-weight:700; color:var(--gold);">
+                €{{ "%.2f"|format(event.cost_per_attendee) }}
+              </div>
+            </div>
+            <div style="font-size:.78rem; color:var(--text-muted);">
+              {{ _('Based on active members') }}: {{ active_student_count }}
+            </div>
+          </div>
+        </div>
+
+        {# Save settings form #}
+        <form method="POST" action="{{ url_for('admin.event_cost_settings', event_id=event.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="expected_attendance" id="hidden-attendees"
+                 value="{{ event.expected_attendance or active_student_count }}">
+          <div class="form-group">
+            <label>{{ _('Manual cost override') }} (€)</label>
+            <input type="number" name="attendance_cost_override" step="0.01" min="0"
+                   value="{{ '%.2f'|format(event.attendance_cost_override) if event.attendance_cost_override is not none else '' }}"
+                   placeholder="{{ _('Leave blank to auto-calculate') }}">
+            <div style="font-size:.75rem; color:var(--text-muted); margin-top:4px;">{{ _('Overrides the calculated amount and sets it as the event fee') }}</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:var(--space-sm); flex-wrap:wrap;">
+            <button type="submit" class="btn btn-primary btn-sm">{{ _('Save cost settings') }}</button>
+            {% if event.attendance_cost_override is not none %}
+              <span class="badge badge-gold">⚠ {{ _('Manual override active') }}</span>
+            {% endif %}
+          </div>
+        </form>
+
+        {# Remove override — separate form to avoid nested-form HTML bug #}
+        {% if event.attendance_cost_override is not none %}
+        <form method="POST" action="{{ url_for('admin.event_cost_settings', event_id=event.id) }}"
+              style="margin-top:var(--space-sm);">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="expected_attendance" value="{{ event.expected_attendance or active_student_count }}">
+          <input type="hidden" name="attendance_cost_override" value="">
+          <button type="submit" class="btn btn-secondary btn-sm">✕ {{ _('Remove override') }}</button>
+        </form>
+        {% endif %}
+
+      </div>
+      {% endif %}
+
+      {% else %}
+      <p style="text-align:center; color:var(--text-muted); font-size:.875rem; padding:var(--space-md) 0;">
+        {{ _('Save the event first to manage cost items.') }}
+      </p>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Paid event fee toggle
+  const paidCheck = document.getElementById('is_paid_event');
+  const feeFields = document.getElementById('fee-fields');
+  const costCard  = document.getElementById('cost-card');
+
+  if (paidCheck) {
+    paidCheck.addEventListener('change', function() {
+      const checked = this.checked;
+      if (feeFields) feeFields.style.display = checked ? 'block' : 'none';
+      if (costCard)  costCard.style.display  = checked ? 'block' : 'none';
+      const feeInput = document.getElementById('fee_amount');
+      if (feeInput && !checked) feeInput.value = '0.00';
+    });
+  }
+
+  // ── Cost calculator (uses live totalCost, updated by AJAX) ──────────────────
+  let currentTotalCost = {{ event.total_cost if edit and event else 0 }};
+  let costOverride     = {{ event.attendance_cost_override if edit and event and event.attendance_cost_override is not none else 'null' }};
+  const calcInput       = document.getElementById('calc-attendees');
+  const calcResult      = document.getElementById('calc-result');
+  const hiddenAttendees = document.getElementById('hidden-attendees');
+
+  function updateCalc(total) {
+    if (total !== undefined) currentTotalCost = total;
+    if (!calcInput) return;
+    const attendees  = parseInt(calcInput.value) || 1;
+    const perStudent = costOverride !== null ? costOverride
+                       : (attendees > 0 ? currentTotalCost / attendees : 0);
+    if (calcResult)      calcResult.textContent = '€' + perStudent.toFixed(2);
+    if (hiddenAttendees) hiddenAttendees.value  = attendees;
+    const feeInput = document.getElementById('fee_amount');
+    if (feeInput)        feeInput.value         = perStudent.toFixed(2);
+  }
+
+  function updateTotalDisplays(total) {
+    currentTotalCost = total;
+    document.querySelectorAll('#cost-total-inline, #cost-total-header').forEach(el => {
+      el.textContent = '€' + total.toFixed(2);
+    });
+    updateCalc(total);
+  }
+
+  if (calcInput) { calcInput.addEventListener('input', () => updateCalc()); updateCalc(); }
+
+  // ── AJAX: Add cost item ─────────────────────────────────────────────────────
+  async function costAdd(e) {
+    e.preventDefault();
+    const form    = document.getElementById('cost-add-form');
+    const url     = form.dataset.url;
+    const csrf    = form.dataset.csrf;
+    const concept = document.getElementById('cost-concept').value.trim();
+    const cost    = parseFloat(document.getElementById('cost-amount').value);
+    if (!concept || isNaN(cost) || cost < 0) return;
+
+    const body = new FormData();
+    body.append('concept', concept);
+    body.append('cost', cost.toFixed(2));
+    body.append('csrf_token', csrf);
+
+    const btn = form.querySelector('button[type=submit]');
+    btn.disabled = true;
+    try {
+      const res  = await fetch(url, { method: 'POST', body, headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+      const data = await res.json();
+      if (!res.ok || !data.ok) throw new Error('failed');
+
+      // Add row to table
+      const tbody = document.getElementById('cost-items-body');
+      const row   = document.createElement('tr');
+      row.id = 'cost-row-' + data.id;
+      row.innerHTML = `
+        <td style="padding:8px;border-bottom:1px solid var(--border);">${data.concept}</td>
+        <td style="padding:8px;border-bottom:1px solid var(--border);text-align:right;color:var(--expenses,#f87171);">€${data.cost.toFixed(2)}</td>
+        <td style="padding:8px;border-bottom:1px solid var(--border);text-align:right;">
+          <button class="btn btn-sm btn-danger cost-delete-btn"
+                  data-cost-id="${data.id}"
+                  data-url="${data.delete_url}"
+                  style="min-height:28px;padding:2px 8px;font-size:.75rem;">✕</button>
+        </td>`;
+      tbody.appendChild(row);
+
+      document.getElementById('cost-items-table').style.display = '';
+      document.getElementById('cost-empty-msg').style.display   = 'none';
+      updateTotalDisplays(data.total_cost);
+
+      document.getElementById('cost-concept').value = '';
+      document.getElementById('cost-amount').value  = '';
+    } catch(err) {
+      console.error(err);
+      alert('{{ _("Failed to save cost item. Please try again.") }}');
+    } finally { btn.disabled = false; }
+  }
+
+  // ── AJAX: Delete cost item (delegated) ─────────────────────────────────────
+  document.addEventListener('click', async function(e) {
+    const btn = e.target.closest('.cost-delete-btn');
+    if (!btn) return;
+    if (!confirm('{{ _("Remove this cost item?") }}')) return;
+
+    const url    = btn.dataset.url;
+    const costId = btn.dataset.costId;
+    const csrf   = document.getElementById('cost-add-form')?.dataset.csrf || '';
+
+    btn.disabled = true;
+    try {
+      const body = new FormData();
+      body.append('csrf_token', csrf);
+      const res  = await fetch(url, { method: 'POST', body, headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+      const data = await res.json();
+      if (!res.ok || !data.ok) throw new Error('failed');
+
+      document.getElementById('cost-row-' + costId)?.remove();
+      updateTotalDisplays(data.total_cost);
+
+      const tbody = document.getElementById('cost-items-body');
+      if (!tbody || tbody.children.length === 0) {
+        document.getElementById('cost-items-table').style.display = 'none';
+        document.getElementById('cost-empty-msg').style.display   = '';
+      }
+    } catch(err) { btn.disabled = false; console.error(err); }
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,218 @@
+{% extends "shared/base.html" %}
+
+{% block title %}Inactivity Periods{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>🏖️ {{ _('Inactivity Periods') }}</h1>
+</div>
+
+<div class="card mb-md">
+  <div class="card-header">
+    <h3>{{ _('About Inactivity Periods') }}</h3>
+  </div>
+  <div class="card-body">
+    <p>
+      {{ _('Use this page to let your sensei know when you will be away (holidays, travel, injury, etc.).') }}
+    </p>
+    <p>
+      {{ _('You can also indicate whether you will continue paying your monthly fee during this period.') }}
+    </p>
+  </div>
+</div>
+
+{# Add new period form #}
+<div class="card mb-md">
+  <div class="card-header">
+    <h3>➕ {{ _('Add Inactivity Period') }}</h3>
+  </div>
+  <div class="card-body">
+    <form method="POST" action="{{ url_for('student.inactivity_add') }}">
+      {{ form.hidden_tag() }}
+      
+      <div class="two-col">
+        <div class="form-group">
+          <label for="{{ form.start_date.id }}">{{ _('Start Date') }}</label>
+          {{ form.start_date(class="form-control") }}
+          {% if form.start_date.errors %}
+            <div class="form-error">{{ form.start_date.errors[0] }}</div>
+          {% endif %}
+        </div>
+        
+        <div class="form-group">
+          <label for="{{ form.end_date.id }}">{{ _('End Date') }}</label>
+          {{ form.end_date(class="form-control") }}
+          {% if form.end_date.errors %}
+            <div class="form-error">{{ form.end_date.errors[0] }}</div>
+          {% endif %}
+        </div>
+      </div>
+      
+      <div class="form-group">
+        <label for="{{ form.reason.id }}">{{ _('Reason (optional)') }}</label>
+        {{ form.reason(class="form-control", placeholder=_("e.g., Holiday, Travel, Injury")) }}
+      </div>
+      
+      <div class="form-group checkbox-group">
+        {{ form.will_pay(id=form.will_pay.id) }}
+        <label for="{{ form.will_pay.id }}">
+          {{ _('I will continue paying my monthly fee during this period') }}
+        </label>
+      </div>
+      
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">{{ _('Add Period') }}</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{# Existing periods #}
+<div class="card mb-md">
+  <div class="card-header">
+    <h3>📅 {{ _('Your Inactivity Periods') }}</h3>
+  </div>
+  <div class="card-body">
+    {% if periods %}
+      <table class="periods-table">
+        <thead>
+          <tr>
+            <th>{{ _('Start Date') }}</th>
+            <th>{{ _('End Date') }}</th>
+            <th>{{ _('Reason') }}</th>
+            <th>{{ _('Paying?') }}</th>
+            <th>{{ _('Status') }}</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for period in periods %}
+          <tr class="{{ 'period-active' if period.is_active else '' }}">
+            <td>{{ period.start_date.strftime('%d %b %Y') }}</td>
+            <td>{{ period.end_date.strftime('%d %b %Y') }}</td>
+            <td>{{ period.reason or '—' }}</td>
+            <td>
+              {% if period.will_pay %}
+                <span class="badge badge-success">✓ {{ _('Yes') }}</span>
+              {% else %}
+                <span class="badge badge-secondary">✕ {{ _('No') }}</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if period.is_active %}
+                <span class="badge badge-warning">{{ _('Active Now') }}</span>
+              {% elif period.end_date < today %}
+                <span class="badge badge-muted">{{ _('Past') }}</span>
+              {% else %}
+                <span class="badge badge-info">{{ _('Future') }}</span>
+              {% endif %}
+            </td>
+            <td>
+              <form method="POST" 
+                    action="{{ url_for('student.inactivity_delete', period_id=period.id) }}"
+                    onsubmit="return confirm('{{ _('Delete this inactivity period?') }}');"
+                    style="display:inline;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-sm btn-danger">{{ _('Delete') }}</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="text-muted">{{ _('No inactivity periods set. Add one using the form above.') }}</p>
+    {% endif %}
+  </div>
+</div>
+
+<style>
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-md);
+  }
+  
+  @media (max-width: 768px) {
+    .two-col {
+      grid-template-columns: 1fr;
+    }
+  }
+  
+  .checkbox-group {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+  }
+  
+  .checkbox-group input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--primary);
+  }
+  
+  .periods-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .875rem;
+  }
+  
+  .periods-table th {
+    font-size: .75rem;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    text-align: left;
+    padding: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  
+  .periods-table td {
+    padding: 12px 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  
+  .period-active {
+    background-color: var(--warning-bg, #fff3cd);
+  }
+  
+  .badge {
+    display: inline-block;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: .75rem;
+    font-weight: 600;
+  }
+  
+  .badge-success {
+    background: var(--success-bg, #d4edda);
+    color: var(--success-text, #155724);
+  }
+  
+  .badge-secondary {
+    background: var(--gray-200, #e9ecef);
+    color: var(--text-muted);
+  }
+  
+  .badge-warning {
+    background: var(--warning-bg, #fff3cd);
+    color: var(--warning-text, #856404);
+  }
+  
+  .badge-info {
+    background: var(--info-bg, #d1ecf1);
+    color: var(--info-text, #0c5460);
+  }
+  
+  .badge-muted {
+    background: var(--gray-100, #f8f9fa);
+    color: var(--text-muted);
+  }
+  
+  .form-error {
+    color: var(--danger, #dc3545);
+    font-size: .875rem;
+    margin-top: 4px;
+  }
+</style>
+
+{% endblock %}

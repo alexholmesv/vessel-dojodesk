@@ -1,0 +1,141 @@
+{% extends "shared/base.html" %}
+{% from "shared/macros.html" import render_field, render_check %}
+
+{% block title %}{% if edit %}{{ _('Edit Dojo') }}{% else %}{{ _('New Dojo') }}{% endif %}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>{% if edit %}{{ _('Edit') }}: {{ tenant.name }}{% else %}{{ _('New Dojo') }}{% endif %}</h1>
+  <a href="{{ url_for('superadmin.dashboard') }}" class="btn btn-secondary btn-sm">← {{ _('Back') }}</a>
+</div>
+
+<div style="max-width:600px; margin:0 auto;">
+  <div class="card" style="background:linear-gradient(160deg,rgba(79,70,229,.09) 0%,rgba(124,58,237,.05) 60%,transparent 100%); border-color:rgba(79,70,229,.22);">
+    <div class="card-body">
+      <form method="POST" enctype="multipart/form-data">
+        {{ form.hidden_tag() }}
+
+        {# ── Logos ── #}
+        <h3 style="font-size:1rem; font-weight:700; color:var(--gray-600); text-transform:uppercase; letter-spacing:.12em; margin-bottom:var(--space-md);">{{ _('Logos') }}</h3>
+        <div class="two-col">
+
+          {# Dojo logo #}
+          <div style="display:flex; flex-direction:column; align-items:center; gap:var(--space-sm);">
+            <div style="font-size:.75rem; font-weight:700; text-transform:uppercase; letter-spacing:.1em; color:var(--text-muted);">{{ _('Dojo logo') }}</div>
+            <img id="dojo-logo-preview"
+                 src="{{ url_for('static', filename='uploads/logos/' ~ tenant.dojo_logo_filename) if edit and tenant.dojo_logo_filename else '' }}"
+                 style="max-height:120px; max-width:100%; object-fit:contain; border-radius:var(--radius-sm); border:1px solid var(--border); padding:6px; background:rgba(255,255,255,.04); display:{% if edit and tenant.dojo_logo_filename %}block{% else %}none{% endif %};"
+                 alt="">
+            <div id="dojo-logo-zone" class="tf-drop-zone"
+                 onclick="document.getElementById('dojo-logo-input').click()"
+                 ondragover="event.preventDefault(); this.classList.add('tf-dz-hover');"
+                 ondragleave="this.classList.remove('tf-dz-hover');"
+                 ondrop="handleLogoDrop(event,'dojo-logo-input','dojo-logo-preview','dojo-logo-label')">
+              <div style="font-size:1.5rem; margin-bottom:4px;">🖼</div>
+              <div id="dojo-logo-label" class="tf-dz-label">
+                {% if edit and tenant.dojo_logo_filename %}{{ _('Click to replace') }}{% else %}{{ _('Click to upload') }}{% endif %}
+              </div>
+              <div class="tf-dz-hint">PNG, SVG, JPG</div>
+            </div>
+            {{ form.dojo_logo(id="dojo-logo-input", accept="image/*", style="display:none;") }}
+          </div>
+
+          {# Federation logo #}
+          <div style="display:flex; flex-direction:column; align-items:center; gap:var(--space-sm);">
+            <div style="font-size:.75rem; font-weight:700; text-transform:uppercase; letter-spacing:.1em; color:var(--text-muted);">{{ _('Federation logo') }}</div>
+            <img id="fed-logo-preview"
+                 src="{{ url_for('static', filename='uploads/logos/' ~ tenant.federation_logo_filename) if edit and tenant.federation_logo_filename else '' }}"
+                 style="max-height:120px; max-width:100%; object-fit:contain; border-radius:var(--radius-sm); border:1px solid var(--border); padding:6px; background:rgba(255,255,255,.04); display:{% if edit and tenant.federation_logo_filename %}block{% else %}none{% endif %};"
+                 alt="">
+            <div id="fed-logo-zone" class="tf-drop-zone"
+                 onclick="document.getElementById('fed-logo-input').click()"
+                 ondragover="event.preventDefault(); this.classList.add('tf-dz-hover');"
+                 ondragleave="this.classList.remove('tf-dz-hover');"
+                 ondrop="handleLogoDrop(event,'fed-logo-input','fed-logo-preview','fed-logo-label')">
+              <div style="font-size:1.5rem; margin-bottom:4px;">🏅</div>
+              <div id="fed-logo-label" class="tf-dz-label">
+                {% if edit and tenant.federation_logo_filename %}{{ _('Click to replace') }}{% else %}{{ _('Click to upload') }}{% endif %}
+              </div>
+              <div class="tf-dz-hint">PNG, SVG, JPG</div>
+            </div>
+            {{ form.federation_logo(id="fed-logo-input", accept="image/*", style="display:none;") }}
+          </div>
+
+        </div>
+
+        {# ── Dojo details ── #}
+        <h3 style="font-size:1rem; font-weight:700; color:var(--gray-600); text-transform:uppercase; letter-spacing:.12em; margin:var(--space-lg) 0 var(--space-md);">{{ _('Dojo details') }}</h3>
+        {{ render_field(form.name, placeholder="e.g. Ranai Dojo") }}
+        {{ render_field(form.slug, placeholder="e.g. ranai") }}
+        <div class="two-col">
+          {{ render_field(form.city, placeholder="Barcelona") }}
+          {{ render_field(form.country, placeholder="Spain") }}
+        </div>
+        {{ render_field(form.federation, placeholder="e.g. HDKI") }}
+        {{ render_field(form.website, placeholder="https://...") }}
+        {{ render_field(form.contact_email, placeholder="contact@dojo.com") }}
+
+        <div class="form-actions">
+          {{ form.submit(class="btn btn-primary") }}
+          <a href="{{ url_for('superadmin.dashboard') }}" class="btn btn-secondary">{{ _('Cancel') }}</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block styles %}
+<style>
+  .tf-drop-zone {
+    width: 100%;
+    border: 2px dashed rgba(99,102,241,.4);
+    border-radius: var(--radius-md);
+    padding: var(--space-md) var(--space-sm);
+    text-align: center;
+    cursor: pointer;
+    background: rgba(79,70,229,.04);
+    transition: border-color .2s, background .2s;
+  }
+  .tf-drop-zone:hover, .tf-drop-zone.tf-dz-hover {
+    border-color: var(--indigo);
+    background: rgba(79,70,229,.09);
+  }
+  .tf-dz-label { font-size: .875rem; font-weight: 600; color: var(--text); }
+  .tf-dz-hint  { font-size: .72rem; color: var(--text-muted); margin-top: 3px; }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function showLogoPreview(file, previewId, labelId) {
+    const preview = document.getElementById(previewId);
+    const label   = document.getElementById(labelId);
+    const reader  = new FileReader();
+    reader.onload = function(e) {
+      preview.src = e.target.result;
+      preview.style.display = 'block';
+      if (label) label.textContent = file.name;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function handleLogoDrop(e, inputId, previewId, labelId) {
+    e.preventDefault();
+    e.currentTarget.classList.remove('tf-dz-hover');
+    const file = e.dataTransfer.files[0];
+    if (!file) return;
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    document.getElementById(inputId).files = dt.files;
+    showLogoPreview(file, previewId, labelId);
+  }
+
+  document.getElementById('dojo-logo-input').addEventListener('change', function() {
+    if (this.files && this.files[0]) showLogoPreview(this.files[0], 'dojo-logo-preview', 'dojo-logo-label');
+  });
+  document.getElementById('fed-logo-input').addEventListener('change', function() {
+    if (this.files && this.files[0]) showLogoPreview(this.files[0], 'fed-logo-preview', 'fed-logo-label');
+  });
+</script>
+{% endblock %}

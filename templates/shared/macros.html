@@ -1,0 +1,89 @@
+{#
+  app/templates/shared/macros.html
+  ══════════════════════════════════
+  Reusable Jinja2 macros.
+  Import in any template with:
+    {% from "shared/macros.html" import render_field, render_file_field %}
+#}
+
+{# ── Render a standard WTForms field with label + error ── #}
+{% macro render_field(field, placeholder="") %}
+<div class="form-group">
+  {{ field.label }}
+  {{ field(placeholder=placeholder, class="") }}
+  {% if field.errors %}
+    <div class="field-errors">
+      {% for e in field.errors %}<div>{{ e }}</div>{% endfor %}
+    </div>
+  {% endif %}
+</div>
+{% endmacro %}
+
+{# ── Render a file input ── #}
+{% macro render_file_field(field) %}
+<div class="form-group">
+  {{ field.label }}
+  {{ field() }}
+  {% if field.errors %}
+    <div class="field-errors">
+      {% for e in field.errors %}<div>{{ e }}</div>{% endfor %}
+    </div>
+  {% endif %}
+</div>
+{% endmacro %}
+
+{# ── Render a checkbox ── #}
+{% macro render_check(field) %}
+<div class="form-check">
+  {{ field() }}
+  {{ field.label }}
+  {% if field.errors %}
+    <div class="field-errors">
+      {% for e in field.errors %}<div>{{ e }}</div>{% endfor %}
+    </div>
+  {% endif %}
+</div>
+{% endmacro %}
+
+{# ── Small avatar img or placeholder ── #}
+{% macro avatar_img(user, size="") %}
+  {% if user.avatar_filename %}
+    <img src="{{ url_for('static', filename='uploads/avatars/' ~ user.avatar_filename) }}"
+         alt="{{ user.full_name }}"
+         class="avatar {{ size }}">
+  {% else %}
+    <div class="avatar-placeholder {{ size }}">👤</div>
+  {% endif %}
+{% endmacro %}
+
+{# ── Grade badge ── #}
+{% macro grade_badge(user) %}
+  {% if user.grade %}
+    {% set bg = user.belt_color %}
+    {% set fg = user.belt_fg %}
+    {% set outline = user.grade == '9kyu' %}
+    {% if 'dan' in user.grade %}
+      {% set dan_num = user.grade | replace('dan','') | int %}
+      {% set rpad = 8 + dan_num * 5 %}
+      <span class="badge"
+            style="background:{{ bg }}; color:{{ fg }}; position:relative; overflow:hidden;
+                   padding-right:{{ rpad }}px;">
+        {{ user.grade_label }}
+        {% for i in range(dan_num) %}
+          <span style="position:absolute; right:{{ 3 + i * 5 }}px; top:0; bottom:0; width:3px; background:rgba(255,255,255,.85);"></span>
+        {% endfor %}
+      </span>
+    {% else %}
+      <span class="badge"
+            style="background:{{ bg }}; color:{{ fg }};
+                   border:{{ '1px solid #ccc' if outline else 'none' }};">
+        {{ user.grade_label }}
+      </span>
+    {% endif %}
+    {% if user.grade_validated %}
+      <span class="badge badge-green" style="margin-left:4px;">✓ {{ _('Validated') }}</span>
+    {% endif %}
+  {% else %}
+    <span class="badge badge-gray">{{ _('No grade') }}</span>
+  {% endif %}
+{% endmacro %}

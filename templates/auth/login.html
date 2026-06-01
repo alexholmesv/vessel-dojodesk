@@ -1,0 +1,51 @@
+{% extends "shared/base.html" %}
+{% from "shared/macros.html" import render_check %}
+
+{% block title %}{{ _('Log in') }}{% endblock %}
+
+{% block content %}
+<div style="max-width:400px; margin:0 auto; margin-top:var(--space-xl);">
+  <div class="text-center mb-md">
+    <h1 style="font-family:var(--font-display); font-size:2rem;">
+      Dojo<span style="color:var(--red);">Desk</span>
+    </h1>
+    <p class="text-muted">{{ DOJO_NAME }}</p>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2>{{ _('Log in') }}</h2></div>
+    <div class="card-body">
+      <form method="POST">
+        {{ form.hidden_tag() }}
+
+        <div class="form-group">
+          {{ form.email.label }}
+          {{ form.email(type="text", placeholder="you@example.com") }}
+          {% if form.email.errors %}
+            <div class="field-errors">
+              {% for e in form.email.errors %}<div>{{ e }}</div>{% endfor %}
+            </div>
+          {% endif %}
+        </div>
+
+        <div class="form-group">
+          {{ form.password.label }}
+          {{ form.password(placeholder=_('Your password')) }}
+          {% if form.password.errors %}
+            <div class="field-errors">
+              {% for e in form.password.errors %}<div>{{ e }}</div>{% endfor %}
+            </div>
+          {% endif %}
+        </div>
+
+        {{ render_check(form.remember) }}
+
+        <div class="form-actions">
+          {{ form.submit(class="btn btn-primary") }}
+        </div>
+      </form>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

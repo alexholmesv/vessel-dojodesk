@@ -1,0 +1,105 @@
+{% extends "shared/base.html" %}
+{% from "shared/macros.html" import render_field %}
+
+{% block title %}{{ _('Edit') if entry else _('New') }} {{ _('Finances') }}{% endblock %}
+
+{% block content %}
+<div class="form-page">
+
+  <div class="form-header">
+    <a href="{{ url_for('admin.finances_list') }}" class="back-link">← {{ _('Finances') }}</a>
+    <h1>{{ _('Edit') if entry else _('New') }} {{ _('Finances') }}</h1>
+    {% if entry %}
+      <span class="text-muted">{{ _('Period') }}: <strong>{{ entry.period }}</strong></span>
+    {% endif %}
+  </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+      <div class="alert alert-{{ category }}">{{ message }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  <div class="card">
+    <form method="POST" novalidate>
+      {{ form.hidden_tag() }}
+
+      {# Period field with helper text #}
+      <div class="field-group">
+        {{ render_field(form.period) }}
+        <p class="field-hint">{{ _('Enter the month this entry covers, e.g.') }} <code>2026-05</code> {{ _('for May 2026') }}.</p>
+      </div>
+
+      {# Income + Expenses side by side on wider screens #}
+      <div class="two-col">
+        <div class="field-group">{{ render_field(form.income) }}</div>
+        <div class="field-group">{{ render_field(form.expenses) }}</div>
+      </div>
+
+      {# Live balance preview #}
+      <div class="balance-preview card mb-md" id="balance-preview" style="display:none">
+        <span class="balance-label">{{ _('Net Balance') }}</span>
+        <span class="balance-amount" id="balance-amount">€0.00</span>
+      </div>
+
+      <div class="field-group">{{ render_field(form.notes) }}</div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">
+          {{ _('Save') if entry else _('Save') }}
+        </button>
+        <a href="{{ url_for('admin.finances_list') }}" class="btn btn-secondary">{{ _('Cancel') }}</a>
+      </div>
+    </form>
+  </div>
+
+</div>
+
+<script>
+  // Live balance preview
+  const incomeInput   = document.getElementById("{{ form.income.id }}");
+  const expensesInput = document.getElementById("{{ form.expenses.id }}");
+  const preview       = document.getElementById("balance-preview");
+  const balanceEl     = document.getElementById("balance-amount");
+
+  function updateBalance() {
+    const income   = parseFloat(incomeInput.value)   || 0;
+    const expenses = parseFloat(expensesInput.value) || 0;
+    const balance  = income - expenses;
+    balanceEl.textContent = (balance >= 0 ? "+" : "") + "€" + balance.toFixed(2);
+    balanceEl.className = "balance-amount " + (balance >= 0 ? "positive" : "negative");
+    preview.style.display = "flex";
+  }
+
+  incomeInput.addEventListener("input",   updateBalance);
+  expensesInput.addEventListener("input", updateBalance);
+
+  // Trigger on load when editing
+  if (incomeInput.value || expensesInput.value) updateBalance();
+</script>
+
+<style>
+  .form-page { max-width: 640px; margin: 0 auto; padding: 0 var(--space-sm); }
+  .form-header { margin-bottom: var(--space-md); }
+  .form-header h1 { margin: var(--space-xs) 0; }
+  .back-link { font-size: 0.9rem; color: var(--text-muted); text-decoration: none; }
+  .back-link:hover { color: var(--text-primary); }
+
+  .field-group { margin-bottom: var(--space-md); }
+  .field-hint { font-size: 0.8rem; color: var(--text-muted); margin-top: 4px; }
+
+  /* Live balance preview */
+  .balance-preview {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-sm) var(--space-md);
+  }
+  .balance-label { font-size: 0.85rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: .05em; }
+  .balance-amount { font-size: 1.3rem; font-weight: 700; }
+  .balance-amount.positive { color: var(--color-success, #2e7d32); }
+  .balance-amount.negative { color: var(--color-danger,  #c62828); }
+
+  .form-actions { display: flex; gap: var(--space-sm); flex-wrap: wrap; margin-top: var(--space-md); }
+</style>
+{% endblock %}

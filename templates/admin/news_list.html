@@ -1,0 +1,178 @@
+{% extends "shared/base.html" %}
+
+{% block title %}{{ _('News Posts') }}{% endblock %}
+
+{% block content %}
+<div class="news-page">
+
+<div class="page-header">
+  <h1>📰 {{ _('News Posts') }}</h1>
+  <a href="{{ url_for('admin.news_new') }}" class="btn btn-primary">+ {{ _('New post') }}</a>
+</div>
+
+{# ── Filter bar ── #}
+<form method="GET" action="{{ url_for('admin.news_list') }}" id="news-filter-form" class="news-filter-card">
+  <div class="nf-row">
+    <div class="form-group nf-search">
+      <label>{{ _('Search') }}</label>
+      <input type="text" name="q" value="{{ q }}" placeholder="{{ _('Search titles…') }}"
+             class="form-control" autocomplete="off" id="news-q-input">
+    </div>
+    <div class="form-group nf-field">
+      <label>{{ _('Author') }}</label>
+      <select name="author" class="form-control" onchange="this.form.submit()">
+        <option value="">{{ _('All authors') }}</option>
+        {% for a in authors %}
+        <option value="{{ a.id }}" {% if author_id == a.id|string %}selected{% endif %}>{{ a.full_name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group nf-field">
+      <label>{{ _('Status') }}</label>
+      <select name="pinned" class="form-control" onchange="this.form.submit()">
+        <option value="">{{ _('All') }}</option>
+        <option value="pinned"   {% if pinned == 'pinned'   %}selected{% endif %}>📌 {{ _('Pinned') }}</option>
+        <option value="unpinned" {% if pinned == 'unpinned' %}selected{% endif %}>{{ _('Unpinned') }}</option>
+      </select>
+    </div>
+    <div class="form-group nf-field">
+      <label>{{ _('From') }}</label>
+      <input type="date" name="date_from" value="{{ date_from }}" class="form-control" onchange="this.form.submit()">
+    </div>
+    <div class="form-group nf-field">
+      <label>{{ _('To') }}</label>
+      <input type="date" name="date_to" value="{{ date_to }}" class="form-control" onchange="this.form.submit()">
+    </div>
+  </div>
+  {% if q or pinned or author_id or date_from or date_to %}
+  <div style="display:flex; align-items:center; justify-content:space-between; margin-top:var(--space-sm); flex-wrap:wrap; gap:var(--space-sm);">
+    <span class="filter-results">{{ posts | length }} {{ _('posts') }}</span>
+    <a href="{{ url_for('admin.news_list') }}" class="btn btn-secondary btn-sm">✕ {{ _('Clear filters') }}</a>
+  </div>
+  {% endif %}
+</form>
+
+{# ── Posts ── #}
+{% if posts %}
+<div class="card" style="background:linear-gradient(160deg,rgba(79,70,229,.1) 0%,rgba(124,58,237,.05) 60%,transparent 100%); border-color:rgba(79,70,229,.25);">
+  {% for post in posts %}
+  <div class="news-list-row {% if post.is_pinned %}news-list-pinned{% endif %}">
+    <div class="news-list-thumb">
+      {% if post.header_image %}
+      <img src="{{ url_for('static', filename='uploads/news/' ~ post.header_image) }}"
+           alt="" style="image-orientation:none;">
+      {% elif tenant and tenant.dojo_logo_filename %}
+      <img src="{{ url_for('static', filename='uploads/logos/' ~ tenant.dojo_logo_filename) }}"
+           alt="" class="news-thumb-placeholder">
+      {% else %}
+      <div class="news-thumb-placeholder-icon">📰</div>
+      {% endif %}
+    </div>
+    <div class="news-list-main">
+      <div class="news-list-title">
+        {% if post.is_pinned %}<span class="badge badge-gold" style="font-size:.65rem; margin-right:6px; vertical-align:middle;">📌</span>{% endif %}
+        {{ post.title }}
+      </div>
+      {% if post.body %}
+      <div class="news-list-excerpt">{{ post.body | truncate(120) }}</div>
+      {% endif %}
+      <div class="news-list-meta">
+        <span>👤 {{ post.author.full_name if post.author else '—' }}</span>
+        <span>📅 {{ post.created_at.strftime('%d %b %Y') }}</span>
+        {% if post.comment_count > 0 %}
+        <span>💬 {{ post.comment_count }}</span>
+        {% endif %}
+      </div>
+    </div>
+    <div class="news-list-actions">
+      <form method="POST" action="{{ url_for('admin.news_toggle_pin', post_id=post.id) }}" style="display:inline;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-sm {% if post.is_pinned %}btn-gold{% else %}btn-secondary{% endif %}"
+                title="{% if post.is_pinned %}{{ _('Unpin') }}{% else %}{{ _('Pin to top') }}{% endif %}">
+          📌
+        </button>
+      </form>
+      <a href="{{ url_for('admin.news_view', post_id=post.id) }}" class="btn btn-secondary btn-sm">{{ _('View') }}</a>
+      <a href="{{ url_for('admin.news_edit', post_id=post.id) }}" class="btn btn-secondary btn-sm">{{ _('Edit') }}</a>
+      <form method="POST" action="{{ url_for('admin.news_delete', post_id=post.id) }}" style="display:inline;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-danger btn-sm"
+                onclick="return confirm('{{ _('Delete this post?') }}')">{{ _('Delete') }}</button>
+      </form>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card">
+  <div class="card-body" style="text-align:center; padding:var(--space-xl);">
+    <p class="text-muted">{{ _('No posts found.') }} {% if not (q or pinned or author_id or date_from or date_to) %}<a href="{{ url_for('admin.news_new') }}">{{ _('Write one') }}</a>{% endif %}</p>
+  </div>
+</div>
+{% endif %}
+
+</div>
+{% endblock %}
+
+{% block styles %}
+<style>
+  .news-page { font-family:'Outfit',system-ui,sans-serif; }
+
+  .news-filter-card {
+    background: linear-gradient(135deg, rgba(79,70,229,.12) 0%, rgba(124,58,237,.07) 100%);
+    border: 1px solid rgba(99,102,241,.3);
+    border-radius: var(--radius-md);
+    padding: var(--space-md) var(--space-lg);
+    margin-bottom: var(--space-md);
+  }
+  .nf-row { display:flex; gap:var(--space-md); flex-wrap:wrap; align-items:flex-end; }
+  .nf-search { flex:2; min-width:180px; }
+  .nf-field  { flex:1; min-width:130px; }
+  .nf-row .form-group { margin-bottom:0; }
+  .nf-row label { font-size:.68rem; text-transform:uppercase; letter-spacing:.1em; color:var(--text-muted); font-weight:700; }
+
+  .news-list-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+    padding: var(--space-md) var(--space-lg);
+    border-bottom: 1px solid var(--border);
+    border-left: 3px solid transparent;
+    transition: background .15s, border-color .2s;
+  }
+  .news-list-row:last-child { border-bottom: none; }
+  .news-list-row:hover { background: rgba(79,70,229,.05); border-left-color: var(--indigo); }
+  .news-list-pinned { border-left-color: var(--gold) !important; }
+
+  .news-list-main { flex: 1; min-width: 0; }
+  .news-list-title { font-weight: 700; font-size: .95rem; margin-bottom: 3px; overflow-wrap: break-word; }
+  .news-list-excerpt { font-size: .8rem; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-bottom: 5px; }
+  .news-list-meta { display: flex; gap: var(--space-md); font-size: .75rem; color: var(--gray-600); flex-wrap: wrap; }
+
+  .news-list-thumb { width:72px; height:52px; border-radius:var(--radius-sm); overflow:hidden; flex-shrink:0; background:rgba(99,102,241,.15); display:flex; align-items:center; justify-content:center; }
+  .news-list-thumb img { width:100%; height:100%; object-fit:contain; }
+  .news-thumb-placeholder img { filter:grayscale(1) brightness(.5); }
+  .news-thumb-placeholder-icon { font-size:1.4rem; opacity:.4; }
+
+  .news-list-actions { display: flex; gap: 6px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
+  @media(max-width:560px) {
+    .news-list-row { flex-direction: column; align-items: flex-start; }
+    .news-list-actions { width: 100%; }
+    .news-list-actions .btn { flex: 1; }
+  }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function() {
+    const input = document.getElementById('news-q-input');
+    if (!input) return;
+    let t;
+    input.addEventListener('input', function() {
+      clearTimeout(t);
+      t = setTimeout(function() { input.form.submit(); }, 400);
+    });
+  })();
+</script>
+{% endblock %}

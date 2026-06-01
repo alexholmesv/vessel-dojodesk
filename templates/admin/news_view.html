@@ -1,0 +1,277 @@
+{% extends "shared/base.html" %}
+
+{% block title %}{{ post.title }}{% endblock %}
+
+{% block styles %}
+<style>
+  .nv-page { font-family:'Outfit',system-ui,sans-serif; max-width:720px; margin:0 auto; }
+
+  .nv-hero-wrap {
+    width:100%; border-radius:var(--radius-lg) var(--radius-lg) 0 0;
+    overflow:hidden; background:var(--surface);
+    display:flex; align-items:center; justify-content:center;
+  }
+  .nv-hero {
+    max-width:100%; max-height:480px; width:auto; height:auto; display:block;
+  }
+  .nv-hero-placeholder {
+    width:100%; aspect-ratio:16/7;
+    border-radius:var(--radius-lg) var(--radius-lg) 0 0;
+    background:linear-gradient(135deg,#1e1b4b 0%,#312e81 50%,#4c1d95 100%);
+    display:flex; align-items:center; justify-content:center;
+    overflow:hidden;
+  }
+  .nv-hero-placeholder img {
+    max-width:120px; max-height:80px; object-fit:contain;
+    filter:grayscale(1) brightness(.55);
+  }
+
+  .nv-card {
+    background:linear-gradient(160deg,rgba(79,70,229,.12) 0%,rgba(124,58,237,.06) 60%,transparent 100%);
+    border:1px solid rgba(99,102,241,.25);
+    border-radius:0 0 var(--radius-lg) var(--radius-lg);
+    padding:var(--space-lg);
+    margin-bottom:var(--space-lg);
+  }
+  .nv-meta { display:flex; align-items:center; gap:var(--space-sm); margin-bottom:var(--space-md); flex-wrap:wrap; }
+  .nv-author-avatar { width:40px; height:40px; border-radius:50%; object-fit:cover; border:2px solid rgba(99,102,241,.4); flex-shrink:0; }
+  .nv-author-avatar-placeholder { width:40px; height:40px; border-radius:50%; background:rgba(99,102,241,.2); display:flex; align-items:center; justify-content:center; font-size:1.1rem; flex-shrink:0; }
+  .nv-author-name { font-weight:700; font-size:.9rem; }
+  .nv-date { font-size:.75rem; color:var(--text-muted); }
+  .nv-title { font-family:'Outfit',sans-serif; font-size:clamp(1.4rem,4vw,2rem); font-weight:800; letter-spacing:.01em; margin-bottom:var(--space-md); line-height:1.2; }
+  .nv-body { font-size:.95rem; line-height:1.7; white-space:pre-line; color:var(--text); }
+
+  .nv-reactions { display:flex; gap:8px; flex-wrap:wrap; padding:var(--space-md) 0; border-top:1px solid rgba(255,255,255,.1); border-bottom:1px solid rgba(255,255,255,.1); margin:var(--space-md) 0; }
+  .nv-react-btn {
+    display:inline-flex; align-items:center; gap:5px;
+    padding:6px 14px; border-radius:99px; border:1px solid rgba(255,255,255,.15);
+    background:rgba(255,255,255,.05); cursor:pointer; font-size:.9rem;
+    transition:all .15s; color:var(--text);
+  }
+  .nv-react-btn.active { background:var(--indigo); border-color:var(--indigo); color:#fff; }
+  .nv-react-btn:hover:not(.active) { background:rgba(79,70,229,.15); border-color:rgba(99,102,241,.4); }
+  .nv-react-count { font-size:.75rem; font-weight:600; }
+
+  .nv-comments-title { font-size:.72rem; text-transform:uppercase; letter-spacing:.12em; font-weight:700; color:var(--text-muted); margin-bottom:var(--space-md); }
+
+  .nv-comment { display:flex; gap:10px; margin-bottom:var(--space-md); }
+  .nv-comment-avatar { width:34px; height:34px; border-radius:50%; object-fit:cover; flex-shrink:0; background:rgba(99,102,241,.15); display:flex; align-items:center; justify-content:center; font-size:.9rem; overflow:hidden; }
+  .nv-comment-avatar img { width:100%; height:100%; object-fit:cover; }
+  .nv-comment-bubble { flex:1; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.08); border-radius:0 var(--radius-md) var(--radius-md) var(--radius-md); padding:10px 14px; }
+  .nv-comment-author { font-weight:700; font-size:.82rem; margin-bottom:2px; }
+  .nv-comment-text { font-size:.85rem; line-height:1.5; word-break:break-word; }
+  .nv-comment-time { font-size:.7rem; color:var(--text-muted); margin-top:4px; }
+
+  .nv-comment-form { display:flex; gap:10px; align-items:flex-start; margin-top:var(--space-md); }
+  .nv-comment-form textarea { flex:1; background:rgba(255,255,255,.05); border:1.5px solid rgba(255,255,255,.12); border-radius:var(--radius-md); padding:10px 14px; color:var(--text); font-family:inherit; font-size:.875rem; resize:none; min-height:44px; transition:border-color .15s; }
+  .nv-comment-form textarea:focus { outline:none; border-color:var(--indigo); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="nv-page">
+
+  <div class="page-header" style="max-width:720px;">
+    <a href="{{ url_for('admin.news_list') }}" class="btn btn-secondary btn-sm">← {{ _('News') }}</a>
+    {% if current_user.is_admin %}
+    <div style="display:flex;gap:var(--space-sm);">
+      <a href="{{ url_for('admin.news_edit', post_id=post.id) }}" class="btn btn-secondary btn-sm">{{ _('Edit') }}</a>
+    </div>
+    {% endif %}
+  </div>
+
+  {# Hero image #}
+  {% if post.header_image %}
+  <div class="nv-hero-wrap">
+    <img src="{{ url_for('static', filename='uploads/news/' ~ post.header_image) }}"
+         class="nv-hero" alt="{{ post.title }}" style="image-orientation:none;">
+  </div>
+  {% else %}
+  <div class="nv-hero-placeholder">
+    {% if tenant and tenant.dojo_logo_filename %}
+    <img src="{{ url_for('static', filename='uploads/logos/' ~ tenant.dojo_logo_filename) }}" alt="{{ tenant.name }}">
+    {% else %}
+    <span style="font-size:3rem;opacity:.3;">📰</span>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <div class="nv-card">
+    {# Pin badge #}
+    {% if post.is_pinned %}
+    <div style="margin-bottom:var(--space-sm);">
+      <span class="badge badge-gold" style="font-size:.7rem;">📌 {{ _('Pinned') }}</span>
+    </div>
+    {% endif %}
+
+    {# Author meta #}
+    <div class="nv-meta">
+      <div class="nv-author-avatar-placeholder">
+        {% if post.author and post.author.avatar_filename %}
+        <img src="{{ url_for('static', filename='uploads/avatars/' ~ post.author.avatar_filename) }}" alt="{{ post.author.full_name }}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">
+        {% else %}
+        👤
+        {% endif %}
+      </div>
+      <div>
+        <div class="nv-author-name">{{ post.author.full_name if post.author else _('Admin') }}</div>
+        <div class="nv-date">{{ post.created_at.strftime('%d %b %Y, %H:%M') }}</div>
+      </div>
+    </div>
+
+    <h1 class="nv-title">{{ post.title }}</h1>
+    <div class="nv-body">{{ post.body }}</div>
+
+    {# Reactions #}
+    {% set available_emojis = ['👍', '❤️', '😄'] %}
+    <div class="nv-reactions" id="nv-reactions">
+      {% for emoji in available_emojis %}
+        {% set user_reactions = post.reactions | selectattr('user_id', 'equalto', current_user.id) | map(attribute='emoji') | list %}
+        {% set count = post.reaction_counts.get(emoji, 0) %}
+        {% set is_active = emoji in user_reactions %}
+        <button class="nv-react-btn {% if is_active %}active{% endif %}"
+                data-news-id="{{ post.id }}"
+                data-emoji="{{ emoji }}"
+                onclick="nvReact(this)">
+          <span>{{ emoji }}</span>
+          {% if count > 0 %}<span class="nv-react-count">{{ count }}</span>{% endif %}
+        </button>
+      {% endfor %}
+    </div>
+
+    {# Comments #}
+    <div class="nv-comments-title">{{ _('Comments') }} <span id="nv-comment-count" style="color:var(--indigo);">{{ post.comment_count }}</span></div>
+
+    <div id="nv-comments-list">
+      {% set comments = post.comments | sort(attribute='created_at') | list %}
+      {% for comment in comments %}
+      <div class="nv-comment" id="nv-comment-{{ comment.id }}">
+        <div class="nv-comment-avatar">
+          {% if comment.author and comment.author.avatar_filename %}
+          <img src="{{ url_for('static', filename='uploads/avatars/' ~ comment.author.avatar_filename) }}" alt="">
+          {% else %}
+          👤
+          {% endif %}
+        </div>
+        <div class="nv-comment-bubble">
+          <div class="nv-comment-author">{{ comment.author.full_name if comment.author else '?' }}</div>
+          <div class="nv-comment-text">{{ comment.comment }}</div>
+          <div class="nv-comment-time">
+            {{ comment.created_at.strftime('%d %b %Y, %H:%M') }}
+            {% if comment.user_id == current_user.id or current_user.is_admin %}
+            · <button onclick="nvDeleteComment({{ comment.id }}, '{{ url_for('news.delete_comment', comment_id=comment.id) }}')"
+                      style="background:none;border:none;color:var(--text-muted);font-size:.7rem;cursor:pointer;padding:0;">{{ _('Delete') }}</button>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% else %}
+      <p id="nv-no-comments" class="text-muted" style="font-size:.875rem;">{{ _('No comments yet. Be the first!') }}</p>
+      {% endfor %}
+    </div>
+
+    {# Add comment #}
+    <form class="nv-comment-form" id="nv-comment-form"
+          data-url="{{ url_for('news.add_comment', news_id=post.id) }}"
+          data-csrf="{{ csrf_token() }}"
+          onsubmit="nvAddComment(event)">
+      <div class="nv-comment-avatar">
+        {% if current_user.avatar_filename %}
+        <img src="{{ url_for('static', filename='uploads/avatars/' ~ current_user.avatar_filename) }}" alt="">
+        {% else %}
+        👤
+        {% endif %}
+      </div>
+      <textarea name="comment" placeholder="{{ _('Write a comment…') }}" rows="1"
+                onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();this.form.requestSubmit();}"></textarea>
+      <button type="submit" class="btn btn-primary btn-sm">{{ _('Post') }}</button>
+    </form>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const NV_CSRF           = '{{ csrf_token() }}';
+  const NV_DELETE         = {{ _('Delete') | tojson }};
+  const NV_DELETE_CONFIRM = {{ _('Delete this comment?') | tojson }};
+
+  async function nvReact(btn) {
+    const newsId = btn.dataset.newsId;
+    const emoji  = btn.dataset.emoji;
+    const body   = new FormData();
+    body.append('emoji', emoji);
+    body.append('csrf_token', NV_CSRF);
+    try {
+      const res  = await fetch(`/news/${newsId}/react`, { method:'POST', body, headers:{'X-Requested-With':'XMLHttpRequest'} });
+      const data = await res.json();
+      // Re-fetch to get accurate state
+      const r2 = await fetch(`/news/${newsId}/reactions`, {headers:{'X-Requested-With':'XMLHttpRequest'}});
+      const d2 = await r2.json();
+      document.querySelectorAll('.nv-react-btn').forEach(function(b) {
+        const e = b.dataset.emoji;
+        b.classList.toggle('active', d2.user_reactions.includes(e));
+        const count = d2.reaction_counts[e] || 0;
+        const countEl = b.querySelector('.nv-react-count');
+        if (count > 0) {
+          if (countEl) countEl.textContent = count;
+          else { const s = document.createElement('span'); s.className='nv-react-count'; s.textContent=count; b.appendChild(s); }
+        } else if (countEl) countEl.remove();
+      });
+    } catch(e) { console.error(e); }
+  }
+
+  async function nvAddComment(e) {
+    e.preventDefault();
+    const form    = document.getElementById('nv-comment-form');
+    const ta      = form.querySelector('textarea');
+    const text    = ta.value.trim();
+    if (!text) return;
+    const body    = new FormData();
+    body.append('comment', text);
+    body.append('csrf_token', NV_CSRF);
+    const btn = form.querySelector('button[type=submit]');
+    btn.disabled = true;
+    try {
+      const res  = await fetch(form.dataset.url, { method:'POST', body, headers:{'X-Requested-With':'XMLHttpRequest'} });
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+      ta.value = '';
+      document.getElementById('nv-no-comments')?.remove();
+      const list = document.getElementById('nv-comments-list');
+      const div  = document.createElement('div');
+      div.className = 'nv-comment';
+      div.id = 'nv-comment-' + data.id;
+      div.innerHTML = `
+        <div class="nv-comment-avatar">${data.avatar_url ? `<img src="${data.avatar_url}" alt="">` : '👤'}</div>
+        <div class="nv-comment-bubble">
+          <div class="nv-comment-author">${data.author}</div>
+          <div class="nv-comment-text">${data.text}</div>
+          <div class="nv-comment-time">${data.created_at}
+            · <button onclick="nvDeleteComment(${data.id},'${data.delete_url}')" style="background:none;border:none;color:var(--text-muted);font-size:.7rem;cursor:pointer;padding:0;">${NV_DELETE}</button>
+          </div>
+        </div>`;
+      list.appendChild(div);
+      const cc = document.getElementById('nv-comment-count');
+      if (cc) cc.textContent = parseInt(cc.textContent||0) + 1;
+    } catch(err) { console.error(err); }
+    finally { btn.disabled = false; }
+  }
+
+  async function nvDeleteComment(id, url) {
+    if (!confirm(NV_DELETE_CONFIRM)) return;
+    const body = new FormData();
+    body.append('csrf_token', NV_CSRF);
+    try {
+      const res = await fetch(url, { method:'POST', body, headers:{'X-Requested-With':'XMLHttpRequest'} });
+      const data = await res.json();
+      if (data.ok) {
+        document.getElementById('nv-comment-' + id)?.remove();
+        const cc = document.getElementById('nv-comment-count');
+        if (cc) cc.textContent = Math.max(0, parseInt(cc.textContent||0) - 1);
+      }
+    } catch(e) { console.error(e); }
+  }
+</script>
+{% endblock %}

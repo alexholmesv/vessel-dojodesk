@@ -1,0 +1,98 @@
+{% extends "shared/base.html" %}
+
+{% block title %}{{ _('Control Panel') }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>🌐 {% if current_user.is_superadmin %}{{ _('DojoDesk Control Panel') }}{% else %}{{ _('Sensei Panel') }}{% endif %}</h1>
+  <div class="page-header-actions">
+    {% if current_user.is_superadmin %}
+      <a href="{{ url_for('superadmin.tenant_new') }}"  class="btn btn-primary btn-sm">+ {{ _('New Dojo') }}</a>
+      <a href="{{ url_for('superadmin.senseis_list') }}" class="btn btn-secondary btn-sm">👤 {{ _('Manage Senseis') }}</a>
+    {% endif %}
+  </div>
+</div>
+
+{# Stats row #}
+<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(120px,1fr)); gap:var(--space-md); margin-bottom:var(--space-lg);">
+  <div class="card"><div class="card-body text-center">
+    <div style="font-size:2rem; font-weight:700; color:var(--primary);">{{ tenants|length }}</div>
+    <div style="font-size:.8rem; color:var(--gray-600);">{{ _('Dojos') }}</div>
+  </div></div>
+  <div class="card"><div class="card-body text-center">
+    <div style="font-size:2rem; font-weight:700; color:var(--primary);">{{ by_federation|length }}</div>
+    <div style="font-size:.8rem; color:var(--gray-600);">{{ _('Federations') }}</div>
+  </div></div>
+  <div class="card"><div class="card-body text-center">
+    <div style="font-size:2rem; font-weight:700; color:var(--primary);">{{ total_users }}</div>
+    <div style="font-size:.8rem; color:var(--gray-600);">{{ _('Members') }}</div>
+  </div></div>
+</div>
+
+{# Grouped by federation #}
+{% for federation, fed_tenants in by_federation.items() %}
+<div class="card mb-md">
+  <div class="card-header" style="flex-wrap:wrap; gap:var(--space-sm);">
+    <h2>{{ federation }} <span style="font-size:.8rem; font-weight:400; color:var(--gray-600);">({{ fed_tenants|length }} dojo{{ 's' if fed_tenants|length != 1 }})</span></h2>
+    <a href="{{ url_for('superadmin.export_federation', federation=federation) }}"
+       class="btn btn-secondary btn-sm">⬇ {{ _('All Members CSV') }}</a>
+  </div>
+
+  {% for t in fed_tenants %}
+  <div style="padding:var(--space-md); border-bottom:1px solid var(--border); display:flex; align-items:center; gap:var(--space-md); flex-wrap:wrap;">
+    <div style="width:48px; height:48px; display:flex; align-items:center; justify-content:center; background:var(--gray-50); border-radius:var(--radius-sm); flex-shrink:0;">
+      {% if t.dojo_logo_filename %}
+        <img src="{{ url_for('static', filename='uploads/logos/' ~ t.dojo_logo_filename) }}"
+             style="max-width:44px; max-height:44px; object-fit:contain;">
+      {% else %}
+        <span style="font-size:1.4rem;">🥋</span>
+      {% endif %}
+    </div>
+
+    <div style="flex:1; min-width:0;">
+      <div style="font-weight:600;">{{ t.name }}</div>
+      <div style="font-size:.8rem; color:var(--gray-600);">
+        {{ [t.city, t.country] | select | join(', ') }}
+      </div>
+      <div style="display:flex; gap:4px; margin-top:4px; flex-wrap:wrap;">
+        <span class="badge {% if t.is_active %}badge-green{% else %}badge-gray{% endif %}">
+          {% if t.is_active %}{{ _('Active') }}{% else %}{{ _('Inactive') }}{% endif %}
+        </span>
+        <span class="badge badge-black">{{ t.member_count }} {{ _('members') }}</span>
+      </div>
+      {# ── Assigned senseis ── #}
+      {% if t.senseis %}
+      <div class="dojo-senseis">
+        {% for s in t.senseis %}
+          <span class="sensei-pill">{{ s.full_name }}{% if s.is_owner %} ★{% endif %}</span>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="dojo-senseis">
+        <span class="sensei-pill sensei-pill--empty">{{ _('No senseis assigned') }}</span>
+      </div>
+      {% endif %}
+    </div>
+
+    <div style="display:flex; gap:var(--space-xs); flex-wrap:wrap; flex-shrink:0;">
+      <a href="{{ url_for('main.switch_tenant', slug=t.slug) }}" class="btn btn-primary btn-sm">{{ _('View Dojo') }}</a>
+      
+      <a href="{{ url_for('superadmin.tenant_members', tenant_id=t.id) }}" class="btn btn-secondary btn-sm">{{ _('Members') }}</a>
+      <a href="{{ url_for('admin.manage_senseis', tenant_id=t.id) }}" class="btn btn-secondary btn-sm">{{ _('Senseis') }}</a>
+      <a href="{{ url_for('superadmin.export_tenant_members', tenant_id=t.id) }}" class="btn btn-secondary btn-sm">⬇ CSV</a>
+      
+      {% if current_user.is_superadmin %}
+        <a href="{{ url_for('superadmin.tenant_edit', tenant_id=t.id) }}" class="btn btn-secondary btn-sm">{{ _('Edit') }}</a>
+        <form method="POST" action="{{ url_for('superadmin.tenant_toggle', tenant_id=t.id) }}" style="display:inline;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token else '' }}">
+          <button type="submit" class="btn btn-sm {% if t.is_active %}btn-danger{% else %}btn-gold{% endif %}">
+            {% if t.is_active %}{{ _('Deactivate') }}{% else %}{{ _('Activate') }}{% endif %}
+          </button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endfor %}
+{% endblock %}

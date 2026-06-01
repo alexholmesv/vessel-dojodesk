@@ -1,0 +1,55 @@
+{% extends "shared/base.html" %}
+
+{% block title %}{{ _('Choose your dojo') }}{% endblock %}
+
+{% block content %}
+<div style="max-width:520px; margin:0 auto; margin-top:var(--space-xl);">
+  <div class="text-center mb-md">
+    <h1 style="font-family:var(--font-display); font-size:2rem;">
+      Dojo<span style="color:var(--red);">Desk</span>
+    </h1>
+    <p class="text-muted">{{ _('Select the dojo you want to join') }}</p>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2>{{ _('Choose your dojo') }}</h2></div>
+    <div class="card-body" style="display:flex; flex-direction:column; gap:var(--space-sm);">
+      {% for t in tenants %}
+        <a href="{{ url_for('auth.register', slug=t.slug) }}"
+           style="display:flex; align-items:center; gap:var(--space-md);
+                  padding:var(--space-sm) var(--space-md);
+                  border:1px solid var(--border); border-radius:var(--radius-sm);
+                  text-decoration:none; color:inherit; transition:background .15s;"
+           onmouseover="this.style.background='var(--surface-alt)'"
+           onmouseout="this.style.background=''">
+          {% if t.dojo_logo_filename %}
+            <img src="{{ url_for('static', filename='uploads/logos/' ~ t.dojo_logo_filename) }}"
+                 alt="{{ t.name }}" style="height:40px; width:40px; object-fit:contain; flex-shrink:0;">
+          {% else %}
+            <div style="height:40px; width:40px; border-radius:50%; background:var(--primary);
+                        display:flex; align-items:center; justify-content:center;
+                        color:#fff; font-weight:700; font-size:1.1rem; flex-shrink:0;">
+              {{ t.name[0].upper() }}
+            </div>
+          {% endif %}
+          <div>
+            <div style="font-weight:600;">{{ t.name }}</div>
+            {% if t.city %}<div class="text-muted" style="font-size:.85rem;">{{ t.city }}{% if t.country %}, {{ t.country }}{% endif %}</div>{% endif %}
+          </div>
+          <svg style="margin-left:auto; opacity:.4;" width="16" height="16" viewBox="0 0 24 24"
+               fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </a>
+      {% else %}
+        <p class="text-muted text-center">{{ _('No dojos available at this time.') }}</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <p class="text-center mt-md text-muted" style="font-size:.875rem;">
+    {{ _('Already have an account?') }}
+    <a href="{{ url_for('auth.login') }}">{{ _('Log in') }}</a>
+  </p>
+</div>
+{% endblock %}

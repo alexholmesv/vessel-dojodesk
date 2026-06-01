@@ -1,0 +1,253 @@
+{% extends "shared/base.html" %}
+{% from "shared/macros.html" import avatar_img, grade_badge %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Hi, {{ current_user.first_name or current_user.email }} 👋</h1>
+  {% if current_user.is_admin %}
+    <span class="badge badge-black">{{ current_user.display_role }}</span>
+  {% endif %}
+</div>
+
+<div class="dash-grid">
+
+  {# ── LEFT: Profile + Grade + Sensei finance card + Admin tools ── #}
+  <div class="dash-widgets">
+
+    <div class="card">
+      <div class="card-body" style="display:flex; gap:var(--space-md); align-items:center;">
+        {{ avatar_img(current_user, "avatar-lg") }}
+        <div style="min-width:0;">
+          <div style="font-weight:600; font-size:1rem;">{{ current_user.full_name }}</div>
+          <div class="text-muted" style="font-size:.8rem; word-break:break-all;">{{ current_user.email }}</div>
+          <div class="mt-sm">{{ grade_badge(current_user) }}</div>
+          <div class="mt-sm">
+            <a href="{{ url_for('student.profile_edit') }}" class="btn btn-secondary btn-sm">{{ _('Edit profile') }}</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {% if current_user.grade %}
+    <div class="grade-card">
+      <div style="font-size:.75rem; opacity:.6; text-transform:uppercase; letter-spacing:.1em;">{{ _('Current Grade') }}</div>
+      <div class="grade-label">{{ current_user.grade_label }}</div>
+      {% if current_user.grade_awarded_date %}
+        <div style="font-size:.875rem; color:var(--gold);">🗓 {{ current_user.grade_awarded_date.strftime('%d %b %Y') }}</div>
+      {% endif %}
+      {% if current_user.grade_awarded_by_name %}
+        <div style="font-size:.875rem; color:var(--gold);">👤 {{ current_user.grade_awarded_by_name }}</div>
+      {% endif %}
+      {% if current_user.grade_validated %}
+        <div class="validated-badge" style="margin-top:4px;">✓ Officially validated</div>
+        {% if current_user.validator %}
+          <div style="font-size:.75rem; opacity:.6;">by {{ current_user.validator.full_name }}</div>
+        {% endif %}
+      {% else %}
+        <div style="font-size:.8rem; opacity:.6; margin-top:4px;">{{ _('Pending validation') }}</div>
+      {% endif %}
+      {% if current_user.diploma_filename %}
+        <a href="{{ url_for('static', filename='uploads/diplomas/' ~ current_user.diploma_filename) }}"
+           target="_blank" style="color:var(--gold); font-size:.85rem; margin-top:4px;">📜 View diploma</a>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    {# ── Finance card — Sensei and KamiSama only ── #}
+    {% if current_user.can_view_finances %}
+    <div class="card" style="border:2px solid var(--gold);">
+      <div class="card-header" style="background:var(--gold-light);">
+        <h3 style="color:#7a5e10;">💰 Dojo Finances</h3>
+        <span class="badge badge-gold">{{ current_user.display_role }}</span>
+      </div>
+      <div class="card-body">
+        {% if finance_data %}
+          <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:var(--space-sm); text-align:center; margin-bottom:var(--space-md);">
+            <div>
+              <div style="font-size:.7rem; text-transform:uppercase; color:var(--text-muted);">{{ _('Income') }}</div>
+              <div style="font-weight:700; color:var(--green);">€{{ "%.2f"|format(finance_data.total_income) }}</div>
+            </div>
+            <div>
+              <div style="font-size:.7rem; text-transform:uppercase; color:var(--text-muted);">{{ _('Expenses') }}</div>
+              <div style="font-weight:700; color:var(--red);">€{{ "%.2f"|format(finance_data.total_expenses) }}</div>
+            </div>
+            <div>
+              <div style="font-size:.7rem; text-transform:uppercase; color:var(--text-muted);">{{ _('Balance') }}</div>
+              <div style="font-weight:700; color:{{ 'var(--green)' if finance_data.balance >= 0 else 'var(--red)' }};">
+                {{ "+" if finance_data.balance >= 0 else "" }}€{{ "%.2f"|format(finance_data.balance) }}
+              </div>
+            </div>
+          </div>
+          <div style="font-size:.82rem; color:var(--gray-600); border-top:1px solid var(--border); padding-top:var(--space-sm);">
+            <div style="display:flex; justify-content:space-between;">
+              <span>{{ _('Active members') }}</span>
+              <strong>{{ finance_data.active_count }}</strong>
+            </div>
+            <div style="display:flex; justify-content:space-between; margin-top:2px;">
+              <span>{{ _('Inactive members') }}</span>
+              <strong>{{ finance_data.inactive_count }}</strong>
+            </div>
+            <div style="display:flex; justify-content:space-between; margin-top:2px;">
+              <span>{{ _('Monthly fee revenue') }}</span>
+              <strong style="color:var(--green);">€{{ "%.2f"|format(finance_data.active_fee_monthly) }}</strong>
+            </div>
+          </div>
+        {% else %}
+          <p style="font-size:.875rem; color:var(--gray-600);">{{ _('No financial data this month yet.') }}</p>
+        {% endif %}
+        <div style="margin-top:var(--space-md); display:flex; gap:var(--space-sm); flex-wrap:wrap;">
+          <a href="{{ url_for('admin.finance_overview') }}" class="btn btn-primary btn-sm">📊 Full Finance Tab</a>
+          <a href="{{ url_for('admin.export_attendance') }}" class="btn btn-secondary btn-sm">⬇ CSV</a>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    {# ── Admin tools ── #}
+    {% if current_user.is_admin %}
+    <div class="card">
+      <div class="card-header"><h3>{{ _('Admin tools') }}</h3></div>
+      <div class="card-body">
+        <div class="admin-tools">
+          <a href="{{ url_for('admin.users_list') }}"        class="btn btn-secondary btn-sm">👥 Members</a>
+          <a href="{{ url_for('admin.event_new') }}"         class="btn btn-secondary btn-sm">📅 New event</a>
+          <a href="{{ url_for('admin.news_new') }}"          class="btn btn-secondary btn-sm">📝 New post</a>
+          <a href="{{ url_for('admin.export_users') }}"      class="btn btn-secondary btn-sm">⬇ Members CSV</a>
+          <a href="{{ url_for('admin.export_attendance') }}" class="btn btn-secondary btn-sm" style="grid-column:span 2;">⬇ All Events CSV</a>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+  </div>
+
+  {# ── RIGHT: Passport + Events + News ── #}
+  <div class="dash-widgets">
+
+    {# Past Events / HDKI Passport #}
+    <div class="card">
+      <div class="card-header">
+        <h2>{% if tenant and tenant.federation == 'HDKI' %}🥋 HDKI Passport{% else %}📅 Past Events{% endif %}</h2>
+      </div>
+      {% set attended_regs = current_user.registrations | selectattr('attended') | list %}
+      {% if attended_regs %}
+        {% for reg in attended_regs | sort(attribute='event.event_date', reverse=True) %}
+        <div style="padding:var(--space-sm) var(--space-md); border-bottom:1px solid var(--border);">
+          <div style="font-weight:600; font-size:.9rem;">{{ reg.event.title }}</div>
+          <div style="font-size:.8rem; color:var(--gray-600);">
+            {{ reg.event.event_date.strftime('%d %b %Y') }}
+            {% if reg.event.location %} · {{ reg.event.location }}{% endif %}
+          </div>
+          {% if reg.attendance_confirmer %}
+            <div style="font-size:.75rem; color:var(--text-muted);">Recorded by {{ reg.attendance_confirmer.full_name }}</div>
+          {% endif %}
+        </div>
+        {% endfor %}
+        <div style="padding:var(--space-sm) var(--space-md); font-size:.8rem; color:var(--text-muted);">
+          {{ attended_regs | length }} event{{ 's' if attended_regs | length != 1 }} attended
+        </div>
+      {% else %}
+        <div class="card-body"><p class="text-muted">{{ _('No events recorded yet.') }}</p></div>
+      {% endif %}
+    </div>
+
+    {# Upcoming events with RSVP #}
+    <div class="card">
+      <div class="card-header">
+        <h2>📅 Upcoming Events</h2>
+        {% if current_user.is_admin %}
+          <a href="{{ url_for('admin.event_new') }}" class="btn btn-primary btn-sm">+ Add</a>
+        {% endif %}
+      </div>
+      {% if upcoming_events %}
+        {% for ev in upcoming_events %}
+          {% set reg = rsvp_map.get(ev.id) %}
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:var(--space-md); padding:var(--space-md); border-bottom:1px solid var(--border);">
+
+            {# Left: event info #}
+            <div style="flex:1; min-width:0;">
+              <div style="font-weight:600; font-size:.95rem;">{{ ev.title }}</div>
+              <div style="font-size:.82rem; color:var(--gray-600); margin-top:2px;">
+                📆 {{ ev.event_date.strftime('%a %d %b %Y, %H:%M') }}
+                {% if ev.location %}<br>📍 {{ ev.location }}{% endif %}
+              </div>
+              <div style="display:flex; gap:4px; flex-wrap:wrap; margin-top:4px;">
+                {% if ev.is_paid_event %}
+                  <span class="badge badge-gold">💳 {{ ev.fee_display }}</span>
+                {% else %}
+                  <span class="badge badge-green">{{ _('Free') }}</span>
+                {% endif %}
+                {% if current_user.is_admin %}
+                  <a href="{{ url_for('admin.event_roster', event_id=ev.id) }}" style="font-size:.8rem;">
+                    👥 {{ ev.rsvp_yes | length }} RSVP
+                  </a>
+                {% endif %}
+              </div>
+            </div>
+
+            {# Right: RSVP buttons #}
+            <div style="display:flex; flex-direction:column; gap:4px; align-items:flex-end; flex-shrink:0;">
+              {% if reg and reg.wants_to_attend == True %}
+                <span class="badge badge-green">✓ Going</span>
+                <form method="POST" action="{{ url_for('student.rsvp', event_id=ev.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="answer" value="no">
+                  <button type="submit" class="btn btn-sm" style="background:#6c757d; color:#fff; min-height:30px; padding:4px 10px; font-size:.75rem;">{{ _('Cancel') }}</button>
+                </form>
+              {% elif reg and reg.wants_to_attend == False %}
+                <span class="badge badge-gray">✗ Declined</span>
+                <form method="POST" action="{{ url_for('student.rsvp', event_id=ev.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="answer" value="yes">
+                  <button type="submit" class="btn btn-sm" style="background:#2980b9; color:#fff; min-height:30px; padding:4px 10px; font-size:.75rem;">{{ _('Attend') }}</button>
+                </form>
+              {% else %}
+                <form method="POST" action="{{ url_for('student.rsvp', event_id=ev.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="answer" value="yes">
+                  <button type="submit" class="btn btn-sm" style="background:#2980b9; color:#fff; min-height:30px; padding:4px 10px; font-size:.75rem;">{{ _('Attend') }}</button>
+                </form>
+                <form method="POST" action="{{ url_for('student.rsvp', event_id=ev.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="answer" value="no">
+                  <button type="submit" class="btn btn-sm" style="background:#6c757d; color:#fff; min-height:30px; padding:4px 10px; font-size:.75rem;">{{ _('Decline') }}</button>
+                </form>
+              {% endif %}
+            </div>
+
+          </div>
+        {% endfor %}
+      {% else %}
+        <div class="card-body"><p class="text-muted">{{ _('No upcoming events.') }}</p></div>
+      {% endif %}
+    </div>
+
+    {# News #}
+    <div class="card">
+      <div class="card-header">
+        <h2>📰 News</h2>
+        {% if current_user.is_admin %}
+          <a href="{{ url_for('admin.news_new') }}" class="btn btn-primary btn-sm">+ Add</a>
+        {% endif %}
+      </div>
+      {% if news_posts %}
+        {% for post in news_posts %}
+        <div style="padding:var(--space-md); border-bottom:1px solid var(--border);">
+          <div style="font-weight:600;">{{ post.title }}</div>
+          <div class="text-muted" style="font-size:.8rem; margin-bottom:6px;">
+            {{ post.created_at.strftime('%d %b %Y') }}
+            {% if post.author %} · {{ post.author.full_name }}{% endif %}
+          </div>
+          <div style="font-size:.9rem; white-space:pre-line;">{{ post.body }}</div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="card-body"><p class="text-muted">{{ _('No news yet.') }}</p></div>
+      {% endif %}
+    </div>
+
+  </div>
+</div>
+{% endblock %}

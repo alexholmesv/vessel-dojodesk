@@ -1,0 +1,168 @@
+{% from "shared/macros.html" import avatar_img %}
+
+{# News Post Card - Use this in your news list/detail page #}
+<div class="card mb-md">
+  {# Header with author info #}
+  <div class="card-header" style="display:flex; align-items:center; gap:var(--space-md); padding:var(--space-md);">
+    <div style="width:40px; height:40px;">
+      {{ avatar_img(post.author) }}
+    </div>
+    <div style="flex:1;">
+      <div style="font-weight:600;">{{ post.author.full_name }}</div>
+      <div style="font-size:0.85rem; color:var(--gray-600);">
+        {{ post.published_at.strftime('%B %d, %Y at %H:%M') }}
+      </div>
+    </div>
+  </div>
+  
+  {# News content #}
+  <div class="card-body">
+    <h3 style="margin-top:0;">{{ post.title }}</h3>
+    <div style="white-space:pre-wrap;">{{ post.body }}</div>
+  </div>
+  
+  {# Reactions bar #}
+  <div style="padding:var(--space-sm) var(--space-md); border-top:1px solid var(--border); border-bottom:1px solid var(--border); display:flex; gap:var(--space-sm); flex-wrap:wrap; background:var(--gray-25);">
+    {% set user_reactions = [r.emoji for r in post.reactions if r.user_id == current_user.id] %}
+    {% set available_emojis = ['👍', '❤️', '😄', '🎉', '🥋', '💪'] %}
+    
+    {% for emoji in available_emojis %}
+      {% set count = post.reaction_counts.get(emoji, 0) %}
+      {% set is_active = emoji in user_reactions %}
+      <button 
+        class="reaction-btn {% if is_active %}active{% endif %}"
+        data-news-id="{{ post.id }}"
+        data-emoji="{{ emoji }}"
+        onclick="toggleReaction(this)"
+        style="background:{% if is_active %}var(--primary-light){% else %}white{% endif %}; 
+               border:1px solid {% if is_active %}var(--primary){% else %}var(--border){% endif %}; 
+               border-radius:var(--radius-sm); 
+               padding:4px 8px; 
+               cursor:pointer; 
+               font-size:1.2rem;
+               display:flex;
+               align-items:center;
+               gap:4px;">
+        <span>{{ emoji }}</span>
+        {% if count > 0 %}
+          <span style="font-size:0.75rem; color:var(--gray-700);">{{ count }}</span>
+        {% endif %}
+      </button>
+    {% endfor %}
+  </div>
+  
+  {# Comments section #}
+  <div style="padding:var(--space-md);">
+    <h4 style="margin-top:0; font-size:0.9rem; color:var(--gray-700);">
+      💬 Comments ({{ post.comment_count }})
+    </h4>
+    
+    {# Existing comments #}
+    {% for comment in post.comments | sort(attribute='created_at') %}
+    <div style="display:flex; gap:var(--space-sm); margin-bottom:var(--space-md); padding-bottom:var(--space-md); border-bottom:1px solid var(--gray-100);">
+      <div style="width:32px; height:32px; flex-shrink:0;">
+        {{ avatar_img(comment.author) }}
+      </div>
+      <div style="flex:1;">
+        <div style="font-weight:600; font-size:0.85rem;">
+          {{ comment.author.full_name }}
+          <span style="font-weight:400; color:var(--gray-500); margin-left:var(--space-xs);">
+            {{ comment.created_at.strftime('%b %d, %H:%M') }}
+          </span>
+        </div>
+        <div style="margin-top:4px; color:var(--gray-800);">{{ comment.comment }}</div>
+        
+        {# Delete button (only for comment author or admin) #}
+        {% if comment.user_id == current_user.id or current_user.is_admin %}
+        <form action="{{ url_for('news.delete_comment', comment_id=comment.id) }}" method="POST" style="display:inline; margin-top:4px;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token else '' }}">
+          <button type="submit"
+                  onclick="return confirm('{{ _('Delete this comment?') }}')"
+                  style="background:none; border:none; color:var(--gray-500); font-size:0.75rem; cursor:pointer; padding:0;">
+            {{ _('Delete') }}
+          </button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+    
+    {# Add comment form #}
+    <form action="{{ url_for('news.add_comment', news_id=post.id) }}" method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token else '' }}">
+      <div style="display:flex; gap:var(--space-sm); align-items:start;">
+        <div style="width:32px; height:32px; flex-shrink:0;">
+          {{ avatar_img(current_user) }}
+        </div>
+        <textarea 
+          name="comment" 
+          placeholder="{{ _('Write a comment...') }}"
+          required
+          style="flex:1; border:1px solid var(--border); border-radius:var(--radius-sm); padding:var(--space-sm); min-height:60px; resize:vertical;"></textarea>
+        <button type="submit" class="btn btn-primary btn-sm">{{ _('Post') }}</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{# JavaScript for reactions #}
+<script>
+async function toggleReaction(btn) {
+  const newsId = btn.dataset.newsId;
+  const emoji = btn.dataset.emoji;
+  
+  try {
+    const formData = new FormData();
+    formData.append('emoji', emoji);
+    
+    const response = await fetch(`/news/${newsId}/react`, {
+      method: 'POST',
+      body: formData,
+      headers: {
+        'X-CSRFToken': document.querySelector('[name=csrf_token]')?.value || ''
+      }
+    });
+    
+    const data = await response.json();
+    
+    // Update button state
+    if (data.action === 'added') {
+      btn.classList.add('active');
+      btn.style.background = 'var(--primary-light)';
+      btn.style.borderColor = 'var(--primary)';
+    } else {
+      btn.classList.remove('active');
+      btn.style.background = 'white';
+      btn.style.borderColor = 'var(--border)';
+    }
+    
+    // Update count
+    const count = data.reaction_counts[emoji] || 0;
+    const countSpan = btn.querySelector('span:last-child');
+    if (count > 0) {
+      if (countSpan) {
+        countSpan.textContent = count;
+      } else {
+        btn.innerHTML += `<span style="font-size:0.75rem; color:var(--gray-700);">${count}</span>`;
+      }
+    } else if (countSpan) {
+      countSpan.remove();
+    }
+    
+  } catch (error) {
+    console.error('Error toggling reaction:', error);
+  }
+}
+</script>
+
+<style>
+.reaction-btn:hover {
+  background: var(--gray-50) !important;
+  transform: scale(1.05);
+  transition: all 0.2s;
+}
+
+.reaction-btn.active:hover {
+  background: var(--primary-light) !important;
+}
+</style>

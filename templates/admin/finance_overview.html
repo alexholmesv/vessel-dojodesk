@@ -1,0 +1,1282 @@
+{% extends "shared/base.html" %}
+
+{% block title %}{{ _('Dojo Finances') }}{% endblock %}
+
+{% block content %}
+
+{# ── Pre-compute chart values ── #}
+{% set total_flow    = data.total_income + data.total_expenses %}
+{% set income_pct    = (data.total_income / total_flow * 100)|round(1)  if total_flow > 0 else 50 %}
+{% set expense_pct   = (100 - income_pct)|round(1) %}
+{% set total_members = data.active_count + data.inactive_count %}
+{% set active_pct    = (data.active_count / total_members * 100)|round(1) if total_members > 0 else 0 %}
+{% set s_income_pct  = (data.student_fee_total / data.total_income * 100)|round(1) if data.total_income > 0 else 0 %}
+{% set e_income_pct  = (data.event_income_total / data.total_income * 100)|round(1) if data.total_income > 0 else 0 %}
+{% set pay_coll_pct  = (data.total_collected_income / data.total_expected_income * 100)|round(1) if data.total_expected_income > 0 else 0 %}
+
+<div class="finance-page">
+<div class="page-header">
+  <h1>💰 {{ _('Dojo Finances') }}</h1>
+  <div class="page-header-actions">
+<a id="finance-csv-btn"
+       href="{{ url_for('admin.finance_export_csv', **({'from': date_from.isoformat(), 'to': date_to.isoformat()})) }}"
+       class="btn btn-primary btn-sm">⬇ {{ _('Finance CSV') }}</a>
+  </div>
+</div>
+
+{# ── Date range picker ─────────────────────────────────────────────────── #}
+<form method="GET" action="{{ url_for('admin.finance_overview') }}" class="date-range-form mb-md">
+  <div class="drf-inputs">
+    <div class="drf-field form-group">
+      <label for="from">{{ _('From') }}</label>
+      <input type="date" id="from" name="from" value="{{ date_from.isoformat() }}" class="form-control">
+    </div>
+    <span class="drf-arrow">→</span>
+    <div class="drf-field form-group">
+      <label for="to">{{ _('To') }}</label>
+      <input type="date" id="to" name="to" value="{{ date_to.isoformat() }}" class="form-control">
+    </div>
+    <button type="submit" class="btn btn-primary drf-apply">{{ _('Apply') }}</button>
+  </div>
+  <div class="drf-shortcuts">
+    <a class="drf-shortcut" href="?from={{ now.replace(day=1).date().isoformat() }}&to={{ now.date().isoformat() }}">{{ _('This month') }}</a>
+    <a class="drf-shortcut" href="?from={{ prev_month_start }}&to={{ prev_month_end }}">{{ _('Last month') }}</a>
+    <a class="drf-shortcut" href="?from={{ year_start }}&to={{ now.date().isoformat() }}">{{ _('This year') }}</a>
+  </div>
+</form>
+
+{# ── Summary strip ─────────────────────────────────────────────────────── #}
+<div class="finance-strip card mb-md">
+  <div class="finance-strip-grid">
+    <div class="finance-stat">
+      <span class="finance-label">{{ _('Total Income') }}</span>
+      <span class="finance-value fv-income">€{{ "%.2f"|format(data.total_income) }}</span>
+    </div>
+    <div class="finance-stat fstat-center">
+      <span class="finance-label">{{ _('Net Balance') }}</span>
+      <span class="finance-value {{ 'fv-positive' if data.balance >= 0 else 'fv-negative' }}">
+        {{ "+" if data.balance >= 0 else "" }}€{{ "%.2f"|format(data.balance) }}
+      </span>
+    </div>
+    <div class="finance-stat fstat-right">
+      <span class="finance-label">{{ _('Total Expenses') }}</span>
+      <span class="finance-value fv-expenses">€{{ "%.2f"|format(data.total_expenses) }}</span>
+    </div>
+  </div>
+  {# Chart 1 — Income vs Expenses split bar #}
+  {% if total_flow > 0 %}
+  <div class="flow-bar-wrap">
+    <div class="flow-bar">
+      <div class="flow-seg flow-income-seg" style="--w:{{ income_pct }}%;">
+        <span class="flow-label">{{ income_pct }}%</span>
+      </div>
+      <div class="flow-seg flow-expense-seg" style="--w:{{ expense_pct }}%;">
+        <span class="flow-label">{{ expense_pct }}%</span>
+      </div>
+    </div>
+    <div class="flow-legend">
+      <span class="flow-dot flow-dot-in"></span>{{ _('Income') }}
+      <span class="flow-dot flow-dot-ex" style="margin-left:var(--space-md);"></span>{{ _('Expenses') }}
+    </div>
+  </div>
+  {% endif %}
+  <div class="finance-strip-sub">
+    {{ date_from.strftime('%d %b %Y') }} → {{ date_to.strftime('%d %b %Y') }}
+    · {{ data.num_months }} {{ ngettext('month', 'months', data.num_months) }}
+  </div>
+</div>
+
+{# ── Membership ────────────────────────────────────────────────────────── #}
+<div class="card mb-md" id="card-membership">
+  <div class="card-header card-hdr-indigo collapsible-header" onclick="cardToggle('card-membership')">
+    <h3>👥 {{ _('Membership') }}</h3>
+    <div style="display:flex;align-items:center;gap:var(--space-md);margin-left:auto;">
+      <span style="font-size:.8rem;color:rgba(255,255,255,.7);">{{ data.active_count }} {{ _('active') }}</span>
+      <svg class="card-chevron" viewBox="0 0 10 6" width="12" height="12"><polyline points="1,1 5,5 9,1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </div>
+  </div>
+  <div class="card-body collapse-body">
+    <div class="membership-with-chart">
+      {# Chart 2 — Membership donut #}
+      {% if total_members > 0 %}
+      <div class="donut-wrap">
+        <svg viewBox="0 0 36 36" class="donut-svg">
+          <defs>
+            <linearGradient id="donut-grad-members" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#4f6ef8"/>
+              <stop offset="100%" stop-color="#8b5cf6"/>
+            </linearGradient>
+          </defs>
+          <circle cx="18" cy="18" r="15.9155" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="3.5"/>
+          <circle cx="18" cy="18" r="15.9155" fill="none"
+                  stroke="url(#donut-grad-members)" stroke-width="3.5"
+                  stroke-linecap="round"
+                  stroke-dashoffset="25"
+                  class="donut-arc" data-pct="{{ active_pct }}"/>
+        </svg>
+        <div class="donut-center">
+          <span class="donut-pct">{{ active_pct|int }}%</span>
+          <span class="donut-sub">{{ _('active') }}</span>
+        </div>
+      </div>
+      {% endif %}
+      <div style="flex:1;">
+        <div class="membership-grid">
+          <div class="membership-stat">
+            <span class="membership-label">{{ _('Active students') }}</span>
+            <span class="membership-value">{{ data.active_count }}</span>
+            <span class="membership-sub income">€{{ "%.2f"|format(data.active_fee_monthly) }}/mo → €{{ "%.2f"|format(data.student_fee_total) }} total</span>
+          </div>
+          <div class="membership-stat">
+            <span class="membership-label">{{ _('Inactive students') }}</span>
+            <span class="membership-value">{{ data.inactive_count }}</span>
+            <span class="membership-sub text-muted">{{ _('Not counted in income') }}</span>
+          </div>
+        </div>
+        {% if data.active_students %}
+        <details class="student-detail-toggle">
+          <summary>{{ _('Show active student breakdown') }}</summary>
+          <table class="finance-table mt-sm">
+            <thead><tr><th>{{ _('Student') }}</th><th>{{ _('Monthly fee') }}</th><th>× {{ data.num_months }}mo</th></tr></thead>
+            <tbody>
+              {% for s in data.active_students %}
+              <tr>
+                <td>{{ s.full_name }}</td>
+                <td>€{{ "%.2f"|format(s.monthly_fee or 0) }}</td>
+                <td class="income">€{{ "%.2f"|format((s.monthly_fee or 0) * data.num_months) }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+            <tfoot>
+              <tr>
+                <td><strong>{{ _('Total') }}</strong></td>
+                <td><strong>€{{ "%.2f"|format(data.active_fee_monthly) }}/mo</strong></td>
+                <td class="income"><strong>€{{ "%.2f"|format(data.student_fee_total) }}</strong></td>
+              </tr>
+            </tfoot>
+          </table>
+        </details>
+        {% endif %}
+        {% if data.inactive_students %}
+        <details class="student-detail-toggle">
+          <summary>{{ _('Show inactive students') }} ({{ data.inactive_count }})</summary>
+          <ul class="inactive-list">
+            {% for s in data.inactive_students %}
+            <li>{{ s.full_name }} <span class="text-muted">— €{{ "%.2f"|format(s.monthly_fee or 0) }}/mo if reactivated</span></li>
+            {% endfor %}
+          </ul>
+        </details>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{# ── Monthly Payment Tracking ──────────────────────────────────────────── #}
+<div class="card mb-md" id="card-payments">
+  <div class="card-header card-hdr-blue collapsible-header" onclick="cardToggle('card-payments')">
+    <h3>💳 {{ _('Monthly Payment Tracking') }}</h3>
+    <div class="payment-summary">
+      <span class="payment-stat">
+        <span class="ps-label">{{ _('Expected') }}</span>
+        <span class="ps-value">€{{ "%.2f"|format(data.total_expected_income) }}</span>
+      </span>
+      <span class="payment-stat">
+        <span class="ps-label">{{ _('Collected') }}</span>
+        <span class="ps-value ps-income" id="header-collected">€{{ "%.2f"|format(data.total_collected_income) }}</span>
+      </span>
+      <span class="payment-stat">
+        <span class="ps-label">{{ _('Outstanding') }}</span>
+        <span class="ps-value ps-expenses" id="header-outstanding">€{{ "%.2f"|format(data.payment_deficit) }}</span>
+      </span>
+    </div>
+    <svg class="card-chevron" viewBox="0 0 10 6" width="12" height="12"><polyline points="1,1 5,5 9,1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+  </div>
+  <div class="card-body collapse-body">
+
+    {# Chart 3 — Monthly collected vs expected bar chart (canvas) #}
+    {% if data.months|length > 0 %}
+    <div class="monthly-chart-wrap">
+      <canvas id="monthly-chart"></canvas>
+      <div class="chart-legend">
+        <span class="cl-dot" style="background:rgba(79,110,248,.35);"></span>{{ _('Expected') }}
+        <span class="cl-dot" style="background:#10b981;margin-left:12px;"></span>{{ _('Collected') }}
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="month-tabs">
+      {% for month in data.months %}
+        <button class="month-tab {% if loop.first %}active{% endif %}"
+                data-month="{{ month.strftime('%Y-%m') }}">
+          {{ month.strftime('%b %Y') }}
+        </button>
+      {% endfor %}
+    </div>
+
+    <div class="pay-filter-bar">
+      <button class="pay-filter active" data-filter="all">{{ _('All') }}</button>
+      <button class="pay-filter" data-filter="paid">✓ {{ _('Paid') }}</button>
+      <button class="pay-filter" data-filter="unpaid">✕ {{ _('Unpaid') }}</button>
+    </div>
+
+    {% for month in data.months %}
+    <div class="month-payment-table"
+         data-month="{{ month.strftime('%Y-%m') }}"
+         style="{% if not loop.first %}display:none;{% endif %}">
+      <div style="display:flex;justify-content:flex-end;margin-bottom:var(--space-sm);">
+        <button class="btn btn-sm btn-secondary toggle-all-paid" data-month="{{ month.strftime('%Y-%m') }}">
+          {{ _('Mark all as paid') }}
+        </button>
+      </div>
+      <table class="payment-tracking-table">
+        <thead>
+          <tr>
+            <th>{{ _('Student') }}</th>
+            <th>{{ _('Monthly Fee') }}</th>
+            <th>{{ _('Status') }}</th>
+            <th>{{ _('Payment') }}</th>
+            <th>{{ _('Notes') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% set month_period = month.strftime('%Y-%m') %}
+          {% set month_idx = loop.index0 %}
+          {% for student_data in data.student_payment_data %}
+            {% set month_info = student_data.months[month_idx] %}
+            {% if month_info.should_pay or month_info.is_inactive %}
+            <tr class="payment-row {{ 'row-inactive' if month_info.is_inactive else '' }} {{ 'row-paid' if month_info.has_paid else 'row-unpaid' }}">
+              <td><strong>{{ student_data.student.full_name }}</strong></td>
+              <td>€{{ "%.2f"|format(student_data.monthly_fee) }}</td>
+              <td>
+                {% if month_info.is_inactive %}
+                  {% if month_info.will_pay %}<span class="badge badge-warning">🏖️ {{ _('Away (Paying)') }}</span>
+                  {% else %}<span class="badge badge-secondary">🏖️ {{ _('Away (Not Paying)') }}</span>{% endif %}
+                {% else %}
+                  <span class="badge badge-success">✓ {{ _('Active') }}</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if month_info.should_pay %}
+                  <button class="payment-toggle {% if month_info.has_paid %}is-paid{% endif %}"
+                          data-student-id="{{ student_data.student.id }}"
+                          data-period="{{ month_period }}"
+                          data-paid="{{ 'true' if month_info.has_paid else 'false' }}"
+                          data-fee="{{ student_data.monthly_fee }}">
+                    {% if month_info.has_paid %}✓ {{ _('Paid') }}{% else %}✕ {{ _('Not Paid') }}{% endif %}
+                  </button>
+                {% else %}<span class="text-muted">—</span>{% endif %}
+              </td>
+              <td class="notes-cell">
+                {% if month_info.inactivity_reason %}<span class="text-muted">{{ month_info.inactivity_reason }}</span>{% endif %}
+              </td>
+            </tr>
+            {% endif %}
+          {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr class="total-row">
+            <td colspan="2"><strong>{{ _('Total for') }} {{ month.strftime('%B %Y') }}</strong></td>
+            <td colspan="3">
+              {% set me = namespace(v=0) %}{% set mc = namespace(v=0) %}
+              {% for sd in data.student_payment_data %}
+                {% set mi = sd.months[month_idx] %}
+                {% if mi.should_pay %}
+                  {% set me.v = me.v + sd.monthly_fee %}
+                  {% if mi.has_paid %}{% set mc.v = mc.v + sd.monthly_fee %}{% endif %}
+                {% endif %}
+              {% endfor %}
+              <strong class="income">{{ _('Expected') }}: €{{ "%.2f"|format(me.v) }}</strong> |
+              <strong>{{ _('Collected') }}: <span class="month-collected">€{{ "%.2f"|format(mc.v) }}</span></strong> |
+              <strong class="expenses">{{ _('Outstanding') }}: <span class="month-outstanding">€{{ "%.2f"|format(me.v - mc.v) }}</span></strong>
+            </td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+    {% endfor %}
+
+  </div>
+</div>
+
+{# ── Income detail ─────────────────────────────────────────────────────── #}
+<div class="card mb-md" id="card-income">
+  <div class="card-header card-hdr-green collapsible-header" onclick="cardToggle('card-income')">
+    <h3>📈 {{ _('Income breakdown') }}</h3>
+    <div style="display:flex;align-items:center;gap:var(--space-md);margin-left:auto;">
+      <span style="font-size:1rem;font-weight:700;color:#86efac;">€{{ "%.2f"|format(data.total_income) }}</span>
+      <svg class="card-chevron" viewBox="0 0 10 6" width="12" height="12"><polyline points="1,1 5,5 9,1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </div>
+  </div>
+  <div class="card-body collapse-body">
+    {# Chart 4 — Income source proportion bars #}
+    {% if data.total_income > 0 %}
+    <div class="income-chart-rows">
+      <div class="icr-row">
+        <span class="icr-label">{{ _('Student fees') }}</span>
+        <div class="icr-bar-wrap">
+          <div class="icr-bar icr-indigo" style="--w:{{ s_income_pct }}%">
+            <span class="icr-val">€{{ "%.2f"|format(data.student_fee_total) }}</span>
+          </div>
+        </div>
+        <span class="icr-pct">{{ s_income_pct|int }}%</span>
+      </div>
+      {% if data.event_income_total > 0 %}
+      <div class="icr-row">
+        <span class="icr-label">{{ _('Event income') }}</span>
+        <div class="icr-bar-wrap">
+          <div class="icr-bar icr-purple" style="--w:{{ e_income_pct }}%">
+            <span class="icr-val">€{{ "%.2f"|format(data.event_income_total) }}</span>
+          </div>
+        </div>
+        <span class="icr-pct">{{ e_income_pct|int }}%</span>
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="income-line" style="margin-top:var(--space-sm);">
+      <span>{{ _('Student fees') }} ({{ data.num_months }} {{ ngettext('month', 'months', data.num_months) }}, {{ _('inactivity-adjusted') }})</span>
+      <span class="income">€{{ "%.2f"|format(data.student_fee_total) }}</span>
+    </div>
+    {% if data.event_income_rows %}
+    <div class="income-line">
+      <span>{{ _('Paid event registrations') }}</span>
+      <span class="income">€{{ "%.2f"|format(data.event_income_total) }}</span>
+    </div>
+    <table class="finance-table finance-subtable">
+      <thead><tr><th>{{ _('Event') }}</th><th>{{ _('Date') }}</th><th>{{ _('Paid') }}</th><th>{{ _('Revenue') }}</th></tr></thead>
+      <tbody>
+        {% for row in data.event_income_rows %}
+        <tr>
+          <td>{{ row.title }}</td>
+          <td class="text-muted">{{ row.date.strftime('%d %b %Y') }}</td>
+          <td>{{ row.count }}</td>
+          <td class="income">€{{ "%.2f"|format(row.total) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="income-line text-muted"><span>{{ _('No paid event revenue in this period') }}</span><span>€0.00</span></div>
+    {% endif %}
+    <div class="income-line income-total">
+      <strong>{{ _('Total income') }}</strong>
+      <strong class="income">€{{ "%.2f"|format(data.total_income) }}</strong>
+    </div>
+  </div>
+</div>
+
+{# ── Event Finance Breakdown ───────────────────────────────────────────── #}
+<div class="card mb-md" id="card-efb">
+  <div class="card-header card-hdr-gold collapsible-header" onclick="cardToggle('card-efb')">
+    <h3>🎌 {{ _('Event Finance Breakdown') }}</h3>
+    <div style="display:flex;align-items:center;gap:var(--space-md);margin-left:auto;">
+      {% if data.event_finance_rows %}
+        <span class="badge badge-gray">{{ data.event_finance_rows | length }} {{ _('paid events') }}</span>
+      {% endif %}
+      <svg class="card-chevron" viewBox="0 0 10 6" width="12" height="12"><polyline points="1,1 5,5 9,1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </div>
+  </div>
+  <div class="collapse-body" style="padding:0;">
+    {% if data.event_finance_rows %}
+      {% for ev in data.event_finance_rows %}
+      <div class="efb-block" id="efb-{{ ev.id }}">
+        <div class="efb-header" onclick="efbToggle('efb-{{ ev.id }}')">
+          <div class="efb-title-col">
+            <div class="efb-name">{{ ev.title }}</div>
+            <div class="efb-meta">{{ ev.date.strftime('%d %b %Y') }} · €{{ "%.2f"|format(ev.fee) }}/person</div>
+            {# Chart 5 — Per-event collection progress bar #}
+            {% if ev.expected_rev > 0 %}
+            {% set cpct = [100, (ev.actual_rev / ev.expected_rev * 100)|round(1)]|min %}
+            <div class="efb-prog" title="{{ _('Collected') }} {{ cpct }}%">
+              <div class="efb-prog-fill {{ 'efb-prog-full' if cpct >= 100 else '' }}"
+                   style="--w:{{ cpct }}%"></div>
+            </div>
+            {% endif %}
+          </div>
+          <div class="efb-kpis">
+            <div class="efb-kpi">
+              <span class="efb-kpi-label">{{ _('RSVPs') }}</span>
+              <span class="efb-kpi-val">{{ ev.rsvp_count }}</span>
+            </div>
+            <div class="efb-kpi">
+              <span class="efb-kpi-label">{{ _('Paid') }}</span>
+              <span class="efb-kpi-val income" id="efb-paid-count-{{ ev.id }}">{{ ev.paid_count }}</span>
+            </div>
+            <div class="efb-kpi">
+              <span class="efb-kpi-label">{{ _('Pending') }}</span>
+              <span class="efb-kpi-val expenses" id="efb-pending-count-{{ ev.id }}">{{ ev.pending_count }}</span>
+            </div>
+            <div class="efb-kpi">
+              <span class="efb-kpi-label">{{ _('Collected') }}</span>
+              <span class="efb-kpi-val income" id="efb-actual-rev-{{ ev.id }}">€{{ "%.2f"|format(ev.actual_rev) }}</span>
+            </div>
+            <div class="efb-kpi">
+              <span class="efb-kpi-label">{{ _('Expected') }}</span>
+              <span class="efb-kpi-val">€{{ "%.2f"|format(ev.expected_rev) }}</span>
+            </div>
+            {% if ev.total_cost > 0 %}
+            <div class="efb-kpi">
+              <span class="efb-kpi-label">{{ _('Costs') }}</span>
+              <span class="efb-kpi-val expenses">€{{ "%.2f"|format(ev.total_cost) }}</span>
+            </div>
+            <div class="efb-kpi">
+              <span class="efb-kpi-label">{{ _('Net') }}</span>
+              <span class="efb-kpi-val {{ 'income' if ev.net >= 0 else 'expenses' }}">
+                {{ '+' if ev.net >= 0 else '' }}€{{ "%.2f"|format(ev.net) }}
+              </span>
+            </div>
+            {% endif %}
+          </div>
+          <a href="{{ url_for('admin.event_roster', event_id=ev.id) }}"
+             onclick="event.stopPropagation();"
+             class="btn btn-secondary btn-sm"
+             style="white-space:nowrap;flex-shrink:0;">👥 {{ _('See list') }}</a>
+          <svg class="efb-chevron" viewBox="0 0 10 6" width="12" height="12"><polyline points="1,1 5,5 9,1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </div>
+        <div class="efb-body">
+          {% if ev.projected_rev != ev.expected_rev %}
+          <div style="padding:8px var(--space-md);font-size:.8rem;color:var(--text-muted);border-bottom:1px solid var(--border);">
+            📊 {{ _('Projected revenue') }}: <strong class="income">€{{ "%.2f"|format(ev.projected_rev) }}</strong>
+          </div>
+          {% endif %}
+          {% if ev.cost_items %}
+          <div style="padding:8px var(--space-md);border-bottom:1px solid var(--border);">
+            <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted);margin-bottom:4px;">{{ _('Cost items') }}</div>
+            {% for item in ev.cost_items %}
+            <div style="display:flex;justify-content:space-between;font-size:.82rem;padding:2px 0;">
+              <span>{{ item.concept }}</span>
+              <span class="expenses">€{{ "%.2f"|format(item.cost) }}</span>
+            </div>
+            {% endfor %}
+          </div>
+          {% endif %}
+          {% if ev.regs %}
+          <table class="finance-table" style="margin:0;">
+            <thead><tr>
+              <th>{{ _('Member') }}</th><th>{{ _('RSVP') }}</th>
+              <th>{{ _('Fee') }}</th><th>{{ _('Payment') }}</th>
+            </tr></thead>
+            <tbody>
+              {% for reg in ev.regs %}
+              <tr>
+                <td style="font-weight:500;">{{ reg.user.full_name }}</td>
+                <td>
+                  {% if reg.wants_to_attend == True %}<span class="badge badge-green">✓ {{ _('Going') }}</span>
+                  {% elif reg.wants_to_attend == False %}<span class="badge badge-gray">✗ {{ _('Declined') }}</span>
+                  {% else %}<span class="text-muted">—</span>{% endif %}
+                </td>
+                <td>
+                  {% if reg.is_free %}<span class="badge badge-gold">{{ _('Free') }}</span>
+                  {% else %}€{{ "%.2f"|format(ev.fee) }}{% endif %}
+                </td>
+                <td>
+                  {% if reg.is_free %}<span class="text-muted">—</span>
+                  {% else %}
+                    <button class="payment-toggle event-pay-btn {% if reg.paid %}is-paid{% endif %}"
+                            data-event-id="{{ ev.id }}"
+                            data-user-id="{{ reg.user_id }}"
+                            data-paid="{{ 'true' if reg.paid else 'false' }}"
+                            data-fee="{{ ev.fee }}">
+                      {% if reg.paid %}✓ {{ _('Paid') }}{% else %}✕ {{ _('Pending') }}{% endif %}
+                    </button>
+                  {% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          {% else %}
+          <div class="card-body"><p class="text-muted">{{ _('No registrations yet.') }}</p></div>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="card-body"><p class="text-muted">{{ _('No paid events in this period.') }}</p></div>
+    {% endif %}
+  </div>
+</div>
+
+{# ── Expenses detail ───────────────────────────────────────────────────── #}
+<div class="card mb-md" id="card-expenses">
+  <div class="card-header card-hdr-red collapsible-header" onclick="cardToggle('card-expenses')">
+    <h3>📉 {{ _('Expenses breakdown') }}</h3>
+    <div style="display:flex;align-items:center;gap:var(--space-md);margin-left:auto;">
+      <span style="font-size:1rem;font-weight:700;color:#fca5a5;">€{{ "%.2f"|format(data.total_expenses) }}</span>
+      <svg class="card-chevron" viewBox="0 0 10 6" width="12" height="12"><polyline points="1,1 5,5 9,1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </div>
+  </div>
+  <div class="card-body collapse-body">
+
+    {# Chart 6 — Expense category proportion bars #}
+    {% if data.total_expenses > 0 %}
+    {% set ev_exp_total  = data.event_expense_rows | sum(attribute='total') if data.event_expense_rows else 0 %}
+    {% set man_exp_total = data.manual_expense_total %}
+    <div class="income-chart-rows" style="margin-bottom:var(--space-md);">
+      {% if ev_exp_total > 0 %}
+      {% set ep = (ev_exp_total / data.total_expenses * 100)|round(1) %}
+      <div class="icr-row">
+        <span class="icr-label">{{ _('Event costs') }}</span>
+        <div class="icr-bar-wrap">
+          <div class="icr-bar icr-red" style="--w:{{ ep }}%">
+            <span class="icr-val">€{{ "%.2f"|format(ev_exp_total) }}</span>
+          </div>
+        </div>
+        <span class="icr-pct">{{ ep|int }}%</span>
+      </div>
+      {% endif %}
+      {% if man_exp_total > 0 %}
+      {% set mp = (man_exp_total / data.total_expenses * 100)|round(1) %}
+      <div class="icr-row">
+        <span class="icr-label">{{ _('Manual') }}</span>
+        <div class="icr-bar-wrap">
+          <div class="icr-bar icr-orange" style="--w:{{ mp }}%">
+            <span class="icr-val">€{{ "%.2f"|format(man_exp_total) }}</span>
+          </div>
+        </div>
+        <span class="icr-pct">{{ mp|int }}%</span>
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    {% if data.event_expense_rows %}
+    <div class="expense-section-label">{{ _('Event costs') }}</div>
+    {% for ev in data.event_expense_rows %}
+    <div class="expense-group">
+      <div class="expense-group-header">
+        <span>{{ ev.title }} <span class="text-muted">{{ ev.date.strftime('%d %b %Y') }}</span></span>
+        <span class="expenses">€{{ "%.2f"|format(ev.total) }}</span>
+      </div>
+      {% for item in ev.cost_items %}
+      <div class="expense-line-item">
+        <span class="text-muted">{{ item.concept }}</span>
+        <span>€{{ "%.2f"|format(item.cost) }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    <div class="expense-section-label" style="margin-top:var(--space-md);">
+      {{ _('Manual expenses') }}
+      <span class="text-muted" style="font-weight:400;font-size:.8rem;">({{ data.period_strings|join(', ') }})</span>
+    </div>
+    {% if data.manual_expenses %}
+    <table class="finance-table">
+      <thead><tr><th>{{ _('Period') }}</th><th>{{ _('Concept') }}</th><th>{{ _('Recurrent') }}</th><th>{{ _('Amount') }}</th><th></th></tr></thead>
+      <tbody>
+        {% set seen_ids = namespace(ids=[]) %}
+        {% for exp in data.manual_expenses %}
+        {% set already_shown = exp.id in seen_ids.ids %}
+        <tr>
+          <td class="text-muted">{{ exp.period }}</td>
+          <td>{{ exp.concept }}{% if exp.notes %}<div style="font-size:.78rem;color:var(--text-muted);">{{ exp.notes }}</div>{% endif %}</td>
+          <td>{% if exp.is_recurrent %}<span class="badge badge-gold">↻ {{ _('Recurring') }}</span>{% endif %}</td>
+          <td class="expenses">€{{ "%.2f"|format(exp.amount) }}</td>
+          <td style="white-space:nowrap;">
+            {% if not already_shown %}
+            <button class="btn btn-sm btn-secondary"
+                    onclick="openExpenseEdit({{ exp.id }}, '{{ exp.period }}', {{ exp.concept|tojson }}, {{ exp.amount }}, {{ (exp.notes or '')|tojson }}, {{ 'true' if exp.is_recurrent else 'false' }})"
+                    style="margin-right:4px;">✏</button>
+            <form method="POST" style="display:inline;"
+                  action="{{ url_for('admin.expense_delete', expense_id=exp.id) }}?from={{ date_from.isoformat() }}&to={{ date_to.isoformat() }}"
+                  onsubmit="return confirm('{{ _('Delete this expense?') }}')">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-sm btn-danger">✕</button>
+            </form>
+            {% endif %}
+            {% if exp.id not in seen_ids.ids %}{% set _ = seen_ids.ids.append(exp.id) %}{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr>
+          <td colspan="3"><strong>{{ _('Manual total') }}</strong></td>
+          <td class="expenses"><strong>€{{ "%.2f"|format(data.manual_expense_total) }}</strong></td>
+          <td></td>
+        </tr>
+      </tfoot>
+    </table>
+    {% else %}
+    <p class="text-muted" style="font-size:.875rem;">{{ _('No manual expenses for this period.') }}</p>
+    {% endif %}
+
+    <div class="card mt-md" id="card-add-expense">
+      <div class="card-header card-hdr-subtle collapsible-header" onclick="cardToggle('card-add-expense')">
+        <h3>＋ {{ _('Add expense') }}</h3>
+        <svg class="card-chevron" style="margin-left:auto;" viewBox="0 0 10 6" width="12" height="12"><polyline points="1,1 5,5 9,1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </div>
+      <div class="card-body collapse-body">
+        <form method="POST" action="{{ url_for('admin.expense_add') }}?from={{ date_from.isoformat() }}&to={{ date_to.isoformat() }}">
+          {{ expense_form.hidden_tag() }}
+          <div class="two-col">
+            <div class="form-group">
+              <label>{{ _('Month') }}</label>
+              <input type="month" name="period" id="{{ expense_form.period.id }}"
+                     class="form-control"
+                     value="{{ expense_form.period.data or '' }}" required>
+            </div>
+            <div class="form-group">
+              <label>{{ _('Amount (€)') }}</label>
+              {{ expense_form.amount(class="form-control", placeholder="0.00", step="0.01") }}
+            </div>
+          </div>
+          <div class="form-group">
+            <label>{{ _('Concept') }}</label>
+            {{ expense_form.concept(class="form-control", placeholder="e.g. Dojo rent, Equipment") }}
+          </div>
+          <div class="form-group">
+            <label>{{ _('Notes (optional)') }}</label>
+            {{ expense_form.notes(class="form-control", rows="2") }}
+          </div>
+          <div class="form-group" style="display:flex;align-items:center;gap:var(--space-sm);">
+            {{ expense_form.is_recurrent(style="width:20px;height:20px;accent-color:var(--primary);") }}
+            <label for="{{ expense_form.is_recurrent.id }}">{{ _('Recurring expense') }}</label>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">{{ _('Add expense') }}</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="income-line income-total" style="margin-top:var(--space-md);">
+      <strong>{{ _('Total expenses') }}</strong>
+      <strong class="expenses">€{{ "%.2f"|format(data.total_expenses) }}</strong>
+    </div>
+  </div>
+</div>
+
+
+{# ── Monthly chart data (for JS) ───────────────────────────────────────── #}
+<script id="monthly-data" type="application/json">[
+  {% for month in data.months %}
+  {% set li = loop.index0 %}
+  {% set me = namespace(v=0) %}{% set mc = namespace(v=0) %}
+  {% for sd in data.student_payment_data %}
+    {% set mi = sd.months[li] %}
+    {% if mi.should_pay %}
+      {% set me.v = me.v + sd.monthly_fee %}
+      {% if mi.has_paid %}{% set mc.v = mc.v + sd.monthly_fee %}{% endif %}
+    {% endif %}
+  {% endfor %}
+  {"label":"{{ month.strftime('%b') }}","expected":{{ me.v }},"collected":{{ mc.v }}}{% if not loop.last %},{% endif %}
+  {% endfor %}
+]</script>
+
+<style>
+  /* ── Finance page font ── */
+  .finance-page { font-family:'Outfit',system-ui,sans-serif; }
+  .finance-page .card-header h2,
+  .finance-page .card-header h3 {
+    font-family:'Outfit',system-ui,sans-serif;
+    font-weight:700;
+    font-size:1.05rem;
+    text-transform:uppercase;
+    letter-spacing:.18em;
+    color:#fff;
+  }
+  .finance-page .card-body,
+  .finance-page .card-body * {
+    font-family:'Outfit',system-ui,sans-serif;
+  }
+  .finance-page .finance-balance-val {
+    font-family:'Outfit',system-ui,sans-serif;
+    font-weight:800;
+    letter-spacing:.02em;
+  }
+
+  /* ── Date range ── */
+  .date-range-form {
+    background: linear-gradient(135deg, rgba(79,110,248,.1) 0%, rgba(139,92,246,.08) 100%);
+    border: 1px solid rgba(99,102,241,.25);
+    border-radius: var(--radius-md);
+    padding: var(--space-md);
+  }
+  .drf-shortcuts {
+    display:flex; gap:6px; flex-wrap:wrap; align-items:center; justify-content:center;
+    margin-top: var(--space-sm);
+    padding-top: var(--space-sm);
+    border-top: 1px solid rgba(99,102,241,.15);
+  }
+  .drf-shortcut {
+    padding: 6px 14px; border-radius: 99px;
+    font-size: .8rem; font-weight: 600;
+    border: 1.5px solid rgba(99,102,241,.3);
+    color: var(--indigo); background: rgba(79,110,248,.08);
+    text-decoration: none; white-space: nowrap;
+    transition: background .15s, border-color .15s, box-shadow .15s;
+  }
+  .drf-shortcut:hover {
+    background: rgba(79,110,248,.18);
+    border-color: var(--indigo);
+    box-shadow: 0 2px 8px rgba(79,110,248,.2);
+    color: var(--indigo);
+  }
+  .drf-inputs { display:flex; align-items:flex-end; gap:var(--space-sm); flex-wrap:wrap; flex:1; }
+  .drf-field { display:flex; flex-direction:column; gap:4px; min-width:130px; flex:1; }
+  .drf-field label { font-size:.72rem; text-transform:uppercase; letter-spacing:.06em; color:var(--text-muted); font-weight:600; }
+  .drf-arrow { color:var(--text-muted); font-size:1rem; padding-bottom:8px; flex-shrink:0; }
+  .drf-apply { white-space:nowrap; flex-shrink:0; }
+  @media(max-width:600px){
+    .drf-shortcuts { border-right:none; border-bottom:1px solid rgba(99,102,241,.2); padding-right:0; padding-bottom:var(--space-sm); width:100%; }
+    .drf-arrow { display:none; }
+  }
+
+  /* ── Summary strip ── */
+  .finance-strip { background:linear-gradient(135deg,#1e1b4b 0%,#312e81 40%,#4c1d95 100%); border:1px solid rgba(139,92,246,.3); }
+  .finance-strip-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:var(--space-md); padding:var(--space-lg) var(--space-md) var(--space-sm); }
+  @media(max-width:480px){ .finance-strip-grid { grid-template-columns:1fr; } }
+  .finance-stat { display:flex; flex-direction:column; gap:4px; }
+  .fstat-center { text-align:center; align-items:center; }
+  .fstat-right  { text-align:right; align-items:flex-end; }
+  .finance-label { font-size:.7rem; text-transform:uppercase; letter-spacing:.07em; color:rgba(255,255,255,.5); }
+  .finance-value { font-size:1.4rem; font-weight:700; }
+  .fv-income   { color:#86efac; }
+  .fv-expenses { color:#fca5a5; }
+  .fv-positive { color:#86efac; }
+  .fv-negative { color:#fca5a5; }
+  .finance-strip-sub { text-align:center; font-size:.75rem; color:rgba(255,255,255,.3); padding:var(--space-xs) var(--space-md) var(--space-md); }
+
+  /* Chart 1 — flow bar */
+  .flow-bar-wrap { padding:0 var(--space-md) var(--space-sm); }
+  .flow-bar { display:flex; height:10px; border-radius:99px; overflow:hidden; background:rgba(255,255,255,.06); gap:2px; }
+  .flow-seg { height:100%; display:flex; align-items:center; justify-content:center; border-radius:99px;
+              width:0; transition:width 1.2s cubic-bezier(0.4,0,0.2,1); }
+  .flow-seg.animated { width:var(--w); }
+  .flow-income-seg  { background:linear-gradient(90deg,#10b981,#34d399); }
+  .flow-expense-seg { background:linear-gradient(90deg,#ef4444,#f87171); }
+  .flow-label { font-size:.6rem; color:#fff; white-space:nowrap; overflow:hidden; opacity:.8; }
+  .flow-legend { display:flex; align-items:center; font-size:.72rem; color:rgba(255,255,255,.4); margin-top:6px; }
+  .flow-dot { width:8px; height:8px; border-radius:50%; display:inline-block; margin-right:4px; }
+  .flow-dot-in  { background:#10b981; }
+  .flow-dot-ex  { background:#ef4444; }
+
+  /* ── Collapsible ── */
+  .collapsible-header { cursor:pointer; user-select:none; }
+  .collapsible-header:hover { filter:brightness(1.07); }
+  .card-chevron { flex-shrink:0; color:rgba(255,255,255,.6); transition:transform .22s; }
+  .card.collapsed .card-chevron { transform:rotate(-90deg); }
+  .card.collapsed .collapse-body { display:none !important; }
+
+  /* ── Gradient headers ── */
+  .card-hdr-indigo { background:linear-gradient(135deg,#3730a3 0%,#4f46e5 55%,#7c3aed 100%); color:#fff; border-bottom-color:rgba(79,70,229,.4); }
+  .card-hdr-indigo h3 { color:#fff; }
+  .card-hdr-blue   { background:linear-gradient(135deg,#0369a1 0%,#0284c7 55%,#0ea5e9 100%); color:#fff; border-bottom-color:rgba(14,165,233,.4); }
+  .card-hdr-blue h3 { color:#fff; }
+  .card-hdr-green  { background:linear-gradient(135deg,#065f46 0%,#059669 55%,#10b981 100%); color:#fff; border-bottom-color:rgba(16,185,129,.4); }
+  .card-hdr-green h3 { color:#fff; }
+  .card-hdr-gold   { background:linear-gradient(135deg,#78350f 0%,#b45309 55%,#d97706 100%); color:#fff; border-bottom-color:rgba(217,119,6,.4); }
+  .card-hdr-gold h3 { color:#fff; }
+  .card-hdr-red    { background:linear-gradient(135deg,#7f1d1d 0%,#b91c1c 55%,#ef4444 100%); color:#fff; border-bottom-color:rgba(239,68,68,.4); }
+  .card-hdr-red h3 { color:#fff; }
+  .card-hdr-subtle { background:linear-gradient(135deg,rgba(79,110,248,.12),rgba(139,92,246,.08)); }
+
+  /* ── Card body tints — light gradient echoing each header palette ── */
+  #card-membership { background:linear-gradient(160deg,rgba(79,70,229,.22) 0%,rgba(124,58,237,.12) 50%,rgba(99,102,241,.06) 100%); border-color:rgba(79,70,229,.35); }
+  #card-payments   { background:linear-gradient(160deg,rgba(2,132,199,.22) 0%,rgba(14,165,233,.12) 50%,rgba(56,189,248,.06) 100%); border-color:rgba(14,165,233,.35); }
+  #card-income     { background:linear-gradient(160deg,rgba(5,150,105,.22) 0%,rgba(16,185,129,.12) 50%,rgba(52,211,153,.06) 100%); border-color:rgba(16,185,129,.35); }
+  #card-efb        { background:linear-gradient(160deg,rgba(180,83,9,.22)  0%,rgba(217,119,6,.12)  50%,rgba(251,191,36,.06) 100%); border-color:rgba(217,119,6,.35); }
+  #card-expenses   { background:linear-gradient(160deg,rgba(185,28,28,.22) 0%,rgba(239,68,68,.12)  50%,rgba(252,165,165,.06) 100%); border-color:rgba(239,68,68,.35); }
+  #card-add-expense { background:linear-gradient(160deg,rgba(79,110,248,.18) 0%,rgba(139,92,246,.10) 50%,rgba(167,139,250,.05) 100%); }
+
+  /* Chart 2 — Donut */
+  .membership-with-chart { display:flex; gap:var(--space-lg); align-items:flex-start; flex-wrap:wrap; }
+  .donut-wrap { position:relative; width:90px; height:90px; flex-shrink:0; }
+  .donut-svg { width:90px; height:90px; transform:rotate(-90deg); }
+  .donut-arc { stroke-dasharray:0 100; transition:stroke-dasharray 1.4s cubic-bezier(0.4,0,0.2,1); }
+  .donut-center { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .donut-pct { font-size:1.1rem; font-weight:800; line-height:1; }
+  .donut-sub { font-size:.6rem; text-transform:uppercase; color:var(--text-muted); letter-spacing:.05em; }
+
+  /* ── Membership ── */
+  .membership-grid { display:grid; grid-template-columns:1fr 1fr; gap:var(--space-md); margin-bottom:var(--space-md); }
+  @media(max-width:480px){ .membership-grid { grid-template-columns:1fr; } }
+  .membership-stat { display:flex; flex-direction:column; gap:2px; }
+  .membership-label { font-size:.8rem; color:var(--text-muted); text-transform:uppercase; }
+  .membership-value { font-size:1.6rem; font-weight:700; }
+  .membership-sub { font-size:.8rem; }
+  .student-detail-toggle { margin-top:var(--space-sm); font-size:.875rem; }
+  .student-detail-toggle summary { cursor:pointer; color:var(--primary); padding:4px 0; }
+  .inactive-list { padding-left:var(--space-md); margin-top:var(--space-sm); font-size:.875rem; }
+
+  /* Chart 3 — Monthly canvas chart */
+  .monthly-chart-wrap { margin-bottom:var(--space-md); }
+  .monthly-chart-wrap canvas { display:block; width:100%; }
+  .chart-legend { display:flex; align-items:center; font-size:.72rem; color:var(--text-muted); margin-top:4px; }
+  .cl-dot { width:8px; height:8px; border-radius:50%; display:inline-block; margin-right:4px; }
+
+  /* ── Payment header stats ── */
+  .payment-summary { display:flex; gap:var(--space-lg); font-size:.875rem; margin-left:auto; }
+  .payment-stat { display:flex; flex-direction:column; gap:1px; }
+  .ps-label { font-size:.65rem; text-transform:uppercase; color:rgba(255,255,255,.5); }
+  .ps-value { font-size:1rem; font-weight:700; color:#fff; }
+  .ps-income   { color:#86efac; }
+  .ps-expenses { color:#fca5a5; }
+  @media(max-width:600px){ .payment-summary { flex-direction:column; gap:2px; } }
+
+  /* ── Month tabs ── */
+  .month-tabs { display:flex; gap:6px; margin-bottom:var(--space-sm); overflow-x:auto; padding-bottom:4px; }
+  .month-tab { padding:6px 14px; border-radius:99px; border:1.5px solid var(--border); background:var(--gray-100); font-size:.82rem; font-weight:600; cursor:pointer; white-space:nowrap; transition:all .18s; color:var(--text-muted); }
+  .month-tab:hover { border-color:var(--indigo); color:var(--indigo); }
+  .month-tab.active { background:var(--grad-primary); color:#fff; border-color:transparent; box-shadow:0 2px 8px rgba(79,110,248,.35); }
+
+  /* ── Pay filter bar ── */
+  .pay-filter-bar { display:flex; gap:6px; margin-bottom:var(--space-md); }
+  .pay-filter { padding:5px 14px; border-radius:99px; border:1.5px solid var(--border); background:transparent; font-size:.78rem; font-weight:600; cursor:pointer; transition:all .15s; color:var(--text-muted); }
+  .pay-filter:hover { border-color:var(--indigo); color:var(--indigo); }
+  .pay-filter.active { background:var(--indigo-light); border-color:var(--indigo); color:var(--indigo); }
+
+  /* Chart 4 — Income proportion bars */
+  .income-chart-rows { display:flex; flex-direction:column; gap:8px; margin-bottom:var(--space-md); }
+  .icr-row { display:flex; align-items:center; gap:var(--space-sm); font-size:.8rem; }
+  .icr-label { width:100px; flex-shrink:0; color:var(--text-muted); font-size:.75rem; }
+  .icr-bar-wrap { flex:1; background:rgba(255,255,255,.05); border-radius:99px; height:22px; overflow:hidden; border:1px solid var(--border); }
+  .icr-bar { height:100%; border-radius:99px; display:flex; align-items:center; padding:0 8px;
+             width:0; transition:width 1.1s cubic-bezier(0.4,0,0.2,1); min-width:40px; }
+  .icr-bar.animated { width:var(--w); }
+  .icr-indigo { background:linear-gradient(90deg,#4f46e5,#7c3aed); }
+  .icr-purple { background:linear-gradient(90deg,#7c3aed,#9c36b5); }
+  .icr-red    { background:linear-gradient(90deg,#b91c1c,#ef4444); }
+  .icr-orange { background:linear-gradient(90deg,#c2410c,#f97316); }
+  .icr-val { font-size:.7rem; color:#fff; white-space:nowrap; overflow:hidden; font-weight:600; }
+  .icr-pct { width:32px; text-align:right; font-size:.75rem; color:var(--text-muted); flex-shrink:0; }
+
+  /* ── Finance table ── */
+  .finance-table { width:100%; border-collapse:collapse; font-size:.875rem; }
+  .finance-table th { font-size:.72rem; text-transform:uppercase; color:var(--text-muted); text-align:left; padding:6px 8px; border-bottom:1px solid var(--border); }
+  .finance-table td { padding:8px; border-bottom:1px solid var(--border); vertical-align:top; }
+  .finance-table tfoot td { font-weight:600; border-top:2px solid var(--border); border-bottom:none; }
+  .finance-subtable { margin:var(--space-xs) 0 var(--space-sm); }
+  .income-line { display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--border); font-size:.9rem; }
+  .income-total { border-top:2px solid var(--border); border-bottom:none; margin-top:var(--space-sm); padding-top:var(--space-sm); }
+  .expense-section-label { font-size:.72rem; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--text-muted); margin-bottom:var(--space-xs); }
+  .expense-group { margin-bottom:var(--space-sm); }
+  .expense-group-header { display:flex; justify-content:space-between; font-weight:600; font-size:.9rem; padding:4px 0; }
+  .expense-line-item { display:flex; justify-content:space-between; font-size:.82rem; padding:2px 0 2px var(--space-md); }
+  .income   { color:#27ae60; }
+  .expenses { color:#e74c3c; }
+
+  /* ── Balance card ── */
+  .finance-balance-card { background:linear-gradient(135deg,#1e1b4b 0%,#312e81 50%,#4c1d95 100%); border:1px solid rgba(139,92,246,.3); }
+  .finance-balance-row { display:flex; justify-content:space-between; align-items:center; padding:var(--space-md) var(--space-lg); font-size:1.1rem; font-weight:600; color:rgba(255,255,255,.8); }
+
+  /* ── Payment tracking ── */
+  .payment-tracking-table { width:100%; border-collapse:collapse; font-size:.875rem; }
+  .payment-tracking-table th { font-size:.72rem; text-transform:uppercase; color:var(--text-muted); text-align:left; padding:8px; border-bottom:2px solid var(--border); }
+  .payment-tracking-table td { padding:10px 8px; border-bottom:1px solid var(--border); vertical-align:middle; }
+  .payment-tracking-table tfoot td { padding-top:var(--space-sm); font-size:.9rem; border-top:2px solid var(--border); }
+  .payment-row.row-inactive { background:var(--gray-50); }
+  .payment-row.row-paid td:first-child { border-left:3px solid #27ae60; }
+  .payment-row.row-unpaid td:first-child { border-left:3px solid transparent; }
+  .notes-cell { font-size:.8rem; color:var(--text-muted); }
+  .payment-toggle { display:inline-flex; align-items:center; gap:4px; padding:5px 12px; border-radius:99px; font-size:.75rem; font-weight:600; cursor:pointer; border:1.5px solid var(--border); background:var(--gray-50); color:var(--gray-600); transition:background .15s,color .15s,border-color .15s; white-space:nowrap; }
+  .payment-toggle:hover { background:var(--gray-100); border-color:var(--gray-400); }
+  .payment-toggle.is-paid { background:rgba(39,174,96,.15); color:#1a7a42; border-color:#a8d8bb; }
+  .payment-toggle.is-paid:hover { background:rgba(39,174,96,.25); }
+  .payment-toggle:disabled { opacity:.5; cursor:wait; }
+
+  /* Chart 5 — EFB per-event progress */
+  .efb-prog { height:4px; background:rgba(255,255,255,.08); border-radius:99px; overflow:hidden; margin-top:6px; }
+  .efb-prog-fill { height:100%; border-radius:99px; background:linear-gradient(90deg,#10b981,#34d399);
+                   width:0; transition:width 1.2s cubic-bezier(0.4,0,0.2,1); }
+  .efb-prog-fill.efb-prog-full { background:linear-gradient(90deg,#8b5cf6,#4f6ef8); }
+  .efb-prog-fill.animated { width:var(--w); }
+
+  /* ── Event Finance Breakdown ── */
+  .efb-block { border-bottom:1px solid var(--border); }
+  .efb-block:last-child { border-bottom:none; }
+  .efb-header { display:flex; align-items:center; gap:var(--space-md); padding:14px var(--space-md); cursor:pointer; transition:background .15s; flex-wrap:wrap; }
+  .efb-header:hover { background:rgba(79,110,248,.05); }
+  .efb-title-col { min-width:160px; flex-shrink:0; }
+  .efb-name { font-weight:600; font-size:.95rem; }
+  .efb-meta { font-size:.75rem; color:var(--text-muted); margin-top:2px; }
+  .efb-kpis { display:flex; flex-wrap:wrap; gap:var(--space-md); flex:1; }
+  .efb-kpi { display:flex; flex-direction:column; gap:2px; min-width:60px; }
+  .efb-kpi-label { font-size:.65rem; text-transform:uppercase; letter-spacing:.06em; color:var(--text-muted); }
+  .efb-kpi-val { font-size:.95rem; font-weight:700; }
+  .efb-chevron { flex-shrink:0; color:var(--text-muted); transition:transform .2s; margin-left:auto; }
+  .efb-block.open .efb-chevron { transform:rotate(180deg); }
+  .efb-body { display:none; border-top:1px solid var(--border); }
+  .efb-block.open .efb-body { display:block; }
+
+  @media(max-width:600px){
+    .payment-tracking-table { font-size:.8rem; }
+    .payment-tracking-table th, .payment-tracking-table td { padding:6px 4px; }
+    .icr-label { width:70px; }
+  }
+</style>
+{# ── Edit expense modal ────────────────────────────────────────────────────── #}
+<dialog id="expense-edit-modal" style="border:none;border-radius:var(--radius-md);padding:0;max-width:480px;width:95%;box-shadow:0 8px 32px rgba(0,0,0,.45);background:var(--surface);">
+  <form method="POST" id="expense-edit-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div style="padding:var(--space-lg);">
+      <h3 style="margin:0 0 var(--space-md);font-size:1rem;">✏ {{ _('Edit Expense') }}</h3>
+      <div class="two-col">
+        <div class="form-group">
+          <label>{{ _('Month') }}</label>
+          <input type="month" name="period" id="edit-exp-period" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label>{{ _('Amount (€)') }}</label>
+          <input type="number" name="amount" id="edit-exp-amount" class="form-control" step="0.01" min="0" required>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>{{ _('Concept') }}</label>
+        <input type="text" name="concept" id="edit-exp-concept" class="form-control" maxlength="200" required>
+      </div>
+      <div class="form-group">
+        <label>{{ _('Notes (optional)') }}</label>
+        <textarea name="notes" id="edit-exp-notes" class="form-control" rows="2"></textarea>
+      </div>
+      <div class="form-group" style="display:flex;align-items:center;gap:var(--space-sm);">
+        <input type="checkbox" name="is_recurrent" id="edit-exp-recurrent" value="1" style="width:20px;height:20px;accent-color:var(--primary);">
+        <label for="edit-exp-recurrent" style="margin:0;">{{ _('Recurring expense') }}</label>
+      </div>
+      <div id="edit-recurrent-note" style="display:none;font-size:.8rem;color:var(--gold);margin-bottom:var(--space-sm);">
+        ⚠ {{ _('Editing a recurring expense updates all months.') }}
+      </div>
+      <div class="form-actions" style="margin-bottom:0;">
+        <button type="submit" class="btn btn-primary">{{ _('Save changes') }}</button>
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('expense-edit-modal').close()">{{ _('Cancel') }}</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+</div>{# /finance-page #}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // ── Date shortcuts ────────────────────────────────────────────────────────
+  (function() {
+    const today = new Date();
+    const pad = n => String(n).padStart(2,'0');
+    const fmt = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+    const thisMonthStart = new Date(today.getFullYear(), today.getMonth(), 1);
+    const lastMonthStart = new Date(today.getFullYear(), today.getMonth()-1, 1);
+    const lastMonthEnd   = new Date(today.getFullYear(), today.getMonth(), 0);
+    const yearStart      = new Date(today.getFullYear(), 0, 1);
+    document.querySelectorAll('.date-shortcuts a').forEach((a,i) => {
+      if (i===0) a.href=`?from=${fmt(thisMonthStart)}&to=${fmt(today)}`;
+      if (i===1) a.href=`?from=${fmt(lastMonthStart)}&to=${fmt(lastMonthEnd)}`;
+      if (i===2) a.href=`?from=${fmt(yearStart)}&to=${fmt(today)}`;
+    });
+  })();
+
+  // ── Collapsible card sections ─────────────────────────────────────────────
+  function cardToggle(id) {
+    document.getElementById(id).classList.toggle('collapsed');
+  }
+
+  // ── Animated chart elements (trigger after short delay) ──────────────────
+  function triggerAnimations() {
+    // Chart 1 — flow bar
+    document.querySelectorAll('.flow-seg').forEach((el,i) => {
+      setTimeout(() => el.classList.add('animated'), 200 + i * 100);
+    });
+    // Chart 2 — donut arcs
+    document.querySelectorAll('.donut-arc').forEach(arc => {
+      const pct = parseFloat(arc.dataset.pct) || 0;
+      setTimeout(() => {
+        arc.style.strokeDasharray = `${pct} ${100 - pct}`;
+      }, 400);
+    });
+    // Chart 4 & 6 — proportion bars
+    document.querySelectorAll('.icr-bar').forEach((el, i) => {
+      setTimeout(() => el.classList.add('animated'), 300 + i * 120);
+    });
+    // Chart 5 — EFB progress bars
+    document.querySelectorAll('.efb-prog-fill').forEach((el, i) => {
+      setTimeout(() => el.classList.add('animated'), 500 + i * 80);
+    });
+  }
+  window.addEventListener('load', triggerAnimations);
+
+  // ── Chart 3 — Monthly bar chart (Canvas) ─────────────────────────────────
+  (function() {
+    const canvas = document.getElementById('monthly-chart');
+    if (!canvas) return;
+    const raw = document.getElementById('monthly-data');
+    if (!raw) return;
+    const months = JSON.parse(raw.textContent || '[]');
+    if (!months.length) return;
+
+    function rr(ctx, x, y, w, h, r) {
+      if (typeof ctx.roundRect === 'function') { ctx.roundRect(x,y,w,h,r); }
+      else { ctx.rect(x,y,w,h); }
+    }
+
+    function draw(progress) {
+      const W = canvas.offsetWidth || 400;
+      canvas.width  = W * (window.devicePixelRatio || 1);
+      canvas.height = 130 * (window.devicePixelRatio || 1);
+      canvas.style.height = '130px';
+      const ctx = canvas.getContext('2d');
+      const dpr = window.devicePixelRatio || 1;
+      ctx.scale(dpr, dpr);
+
+      const cW = W, cH = 130;
+      const padL = 8, padR = 8, padB = 22, padT = 10;
+      const chartW = cW - padL - padR;
+      const chartH = cH - padB - padT;
+      const maxVal = Math.max(...months.map(d => d.expected), 1);
+      const n = months.length;
+      const groupW = chartW / n;
+      const barW = Math.max(Math.min(groupW * 0.55, 36), 8);
+
+      ctx.clearRect(0, 0, cW, cH);
+
+      // Gridlines
+      for (let i = 0; i <= 3; i++) {
+        const y = padT + chartH - (chartH * i / 3);
+        ctx.beginPath();
+        ctx.strokeStyle = 'rgba(255,255,255,.05)';
+        ctx.lineWidth = 1;
+        ctx.moveTo(padL, y);
+        ctx.lineTo(cW - padR, y);
+        ctx.stroke();
+      }
+
+      months.forEach((d, i) => {
+        const cx  = padL + i * groupW + groupW / 2;
+        const x   = cx - barW / 2;
+        const bot = padT + chartH;
+
+        // Expected bar
+        const expH = (d.expected / maxVal) * chartH * progress;
+        if (expH > 1) {
+          ctx.fillStyle = 'rgba(79,110,248,.25)';
+          ctx.beginPath();
+          rr(ctx, x, bot - expH, barW, expH, 3);
+          ctx.fill();
+        }
+
+        // Collected bar
+        const colH = (d.collected / maxVal) * chartH * progress;
+        if (colH > 1) {
+          const g = ctx.createLinearGradient(x, bot - colH, x, bot);
+          g.addColorStop(0, '#34d399');
+          g.addColorStop(1, '#059669');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          rr(ctx, x, bot - colH, barW, colH, 3);
+          ctx.fill();
+        }
+
+        // Month label
+        ctx.fillStyle = 'rgba(255,255,255,.4)';
+        ctx.font = `${10}px Inter,sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText(d.label, cx, cH - 5);
+      });
+    }
+
+    let start = null;
+    const duration = 1100;
+    function frame(ts) {
+      if (!start) start = ts;
+      const t = Math.min((ts - start) / duration, 1);
+      const eased = 1 - Math.pow(1 - t, 3);
+      draw(eased);
+      if (t < 1) requestAnimationFrame(frame);
+    }
+    setTimeout(() => requestAnimationFrame(frame), 300);
+    window.addEventListener('resize', () => draw(1));
+  })();
+
+  // ── Month tab switching ───────────────────────────────────────────────────
+  let activeFilter = 'all';
+
+  function applyFilter(table, filter) {
+    table.querySelectorAll('.payment-row').forEach(row => {
+      let show = true;
+      if (filter === 'paid')   show = row.classList.contains('row-paid');
+      if (filter === 'unpaid') show = row.classList.contains('row-unpaid');
+      row.style.display = show ? '' : 'none';
+    });
+  }
+
+  document.querySelectorAll('.month-tab').forEach(tab => {
+    tab.addEventListener('click', function() {
+      const month = this.dataset.month;
+      document.querySelectorAll('.month-tab').forEach(t => t.classList.remove('active'));
+      this.classList.add('active');
+      document.querySelectorAll('.month-payment-table').forEach(table => {
+        const visible = table.dataset.month === month;
+        table.style.display = visible ? 'block' : 'none';
+        if (visible) applyFilter(table, activeFilter);
+      });
+    });
+  });
+
+  document.querySelectorAll('.pay-filter').forEach(btn => {
+    btn.addEventListener('click', function() {
+      activeFilter = this.dataset.filter;
+      document.querySelectorAll('.pay-filter').forEach(b => b.classList.remove('active'));
+      this.classList.add('active');
+      const vis = document.querySelector('.month-payment-table:not([style*="display:none"])');
+      if (vis) applyFilter(vis, activeFilter);
+    });
+  });
+
+  // ── Payment toggle ────────────────────────────────────────────────────────
+  const CSRF       = '{{ csrf_token() }}';
+  const URL_MARK   = '{{ url_for("admin.finance_mark_paid") }}';
+  const URL_UNMARK = '{{ url_for("admin.finance_unmark_paid") }}';
+  const LBL_PAID   = '✓ {{ _("Paid") }}';
+  const LBL_UNPAID = '✕ {{ _("Not Paid") }}';
+
+  async function firePaymentToggle(btn) {
+    const isPaid = btn.dataset.paid === 'true';
+    btn.disabled = true;
+    try {
+      const res  = await fetch(isPaid ? URL_UNMARK : URL_MARK, {
+        method:'POST',
+        headers:{'Content-Type':'application/json','X-CSRFToken':CSRF},
+        body:JSON.stringify({student_id:btn.dataset.studentId, period:btn.dataset.period})
+      });
+      const data = await res.json();
+      if (data.success) {
+        const nowPaid = !isPaid;
+        btn.dataset.paid = nowPaid ? 'true' : 'false';
+        btn.classList.toggle('is-paid', nowPaid);
+        btn.textContent = nowPaid ? LBL_PAID : LBL_UNPAID;
+        const row = btn.closest('tr');
+        if (row) {
+          row.classList.toggle('row-paid',   nowPaid);
+          row.classList.toggle('row-unpaid', !nowPaid);
+          if (activeFilter !== 'all') row.style.display = 'none';
+        }
+      }
+    } finally { btn.disabled = false; }
+  }
+
+  function updateTotals(table) {
+    let exp = 0, col = 0;
+    table.querySelectorAll('.payment-toggle').forEach(b => {
+      const fee = parseFloat(b.dataset.fee) || 0;
+      exp += fee;
+      if (b.dataset.paid === 'true') col += fee;
+    });
+    const mc = table.querySelector('.month-collected');
+    const mo = table.querySelector('.month-outstanding');
+    if (mc) mc.textContent = '€' + col.toFixed(2);
+    if (mo) mo.textContent = '€' + (exp - col).toFixed(2);
+    let hcol = 0, hexp = 0;
+    document.querySelectorAll('.payment-toggle').forEach(b => {
+      const fee = parseFloat(b.dataset.fee) || 0;
+      hexp += fee;
+      if (b.dataset.paid === 'true') hcol += fee;
+    });
+    const hc = document.getElementById('header-collected');
+    const ho = document.getElementById('header-outstanding');
+    if (hc) hc.textContent = '€' + hcol.toFixed(2);
+    if (ho) ho.textContent = '€' + (hexp - hcol).toFixed(2);
+  }
+
+  function syncAllLabel(btn, table) {
+    const toggles = [...table.querySelectorAll('.payment-toggle')];
+    btn.textContent = (toggles.length && toggles.every(t => t.dataset.paid === 'true'))
+      ? '{{ _("Mark all as unpaid") }}' : '{{ _("Mark all as paid") }}';
+  }
+
+  document.querySelectorAll('.payment-toggle').forEach(btn => {
+    btn.addEventListener('click', async function() {
+      await firePaymentToggle(this);
+      const table = this.closest('.month-payment-table');
+      if (table) { syncAllLabel(table.querySelector('.toggle-all-paid'), table); updateTotals(table); }
+    });
+  });
+
+  document.querySelectorAll('.toggle-all-paid').forEach(allBtn => {
+    const table = allBtn.closest('.month-payment-table');
+    if (table) syncAllLabel(allBtn, table);
+    allBtn.addEventListener('click', async function() {
+      const t = this.closest('.month-payment-table');
+      const toggles = [...t.querySelectorAll('.payment-toggle')];
+      const allPaid = toggles.every(b => b.dataset.paid === 'true');
+      const targets = allPaid ? toggles : toggles.filter(b => b.dataset.paid === 'false');
+      this.disabled = true;
+      await Promise.all(targets.map(b => firePaymentToggle(b)));
+      syncAllLabel(this, t);
+      updateTotals(t);
+      this.disabled = false;
+    });
+  });
+
+  // ── Event Finance Breakdown ───────────────────────────────────────────────
+  function efbToggle(blockId) {
+    document.getElementById(blockId).classList.toggle('open');
+  }
+
+  const LBL_EV_PAID    = '✓ {{ _("Paid") }}';
+  const LBL_EV_PENDING = '✕ {{ _("Pending") }}';
+
+  document.querySelectorAll('.event-pay-btn').forEach(btn => {
+    btn.addEventListener('click', async function() {
+      const eventId = this.dataset.eventId;
+      const userId  = this.dataset.userId;
+      const isPaid  = this.dataset.paid === 'true';
+      const fee     = parseFloat(this.dataset.fee) || 0;
+      this.disabled = true;
+      try {
+        const body = new FormData();
+        body.append('user_id',    userId);
+        body.append('field',      'paid');
+        body.append('value',      isPaid ? 'false' : 'true');
+        body.append('csrf_token', CSRF);
+        const res  = await fetch(`/admin/events/${eventId}/roster/update`, {method:'POST', body});
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error('failed');
+        const nowPaid = !isPaid;
+        this.dataset.paid = nowPaid ? 'true' : 'false';
+        this.classList.toggle('is-paid', nowPaid);
+        this.textContent = nowPaid ? LBL_EV_PAID : LBL_EV_PENDING;
+        const block = this.closest('.efb-block');
+        if (block) {
+          const btns  = [...block.querySelectorAll('.event-pay-btn')];
+          const paidN = btns.filter(b => b.dataset.paid === 'true').length;
+          const rsvpN = parseInt(block.querySelector('.efb-kpi-val').textContent) || btns.length;
+          const pEl = block.querySelector('[id^="efb-paid-count-"]');
+          const dEl = block.querySelector('[id^="efb-pending-count-"]');
+          const rEl = block.querySelector('[id^="efb-actual-rev-"]');
+          if (pEl) pEl.textContent = paidN;
+          if (dEl) dEl.textContent = Math.max(0, rsvpN - paidN);
+          if (rEl) rEl.textContent = '€' + (paidN * fee).toFixed(2);
+        }
+      } catch(e) { console.error(e); }
+      finally { this.disabled = false; }
+    });
+  });
+
+  // ── Edit expense modal ────────────────────────────────────────────────────
+  function openExpenseEdit(id, period, concept, amount, notes, isRecurrent) {
+    const modal  = document.getElementById('expense-edit-modal');
+    const form   = document.getElementById('expense-edit-form');
+    const qs     = '?from={{ date_from.isoformat() }}&to={{ date_to.isoformat() }}';
+    form.action  = `/admin/finances/expenses/${id}/edit` + qs;
+    document.getElementById('edit-exp-period').value    = period;
+    document.getElementById('edit-exp-concept').value   = concept;
+    document.getElementById('edit-exp-amount').value    = amount.toFixed(2);
+    document.getElementById('edit-exp-notes').value     = notes || '';
+    const recurChk = document.getElementById('edit-exp-recurrent');
+    recurChk.checked = isRecurrent;
+    document.getElementById('edit-recurrent-note').style.display = isRecurrent ? 'block' : 'none';
+    recurChk.addEventListener('change', function() {
+      document.getElementById('edit-recurrent-note').style.display = this.checked ? 'block' : 'none';
+    }, { once: true });
+    modal.showModal();
+  }
+
+  // Close modal on backdrop click
+  document.getElementById('expense-edit-modal').addEventListener('click', function(e) {
+    if (e.target === this) this.close();
+  });
+</script>
+{% endblock %}

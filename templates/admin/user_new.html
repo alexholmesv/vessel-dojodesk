@@ -1,0 +1,39 @@
+{% extends "shared/base.html" %}
+{% from "shared/macros.html" import render_field %}
+
+{% block title %}{{ _('New Member') }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>{{ _('New Member') }}</h1>
+  <a href="{{ url_for('admin.users_list') }}" class="btn btn-secondary">← {{ _('Members') }}</a>
+</div>
+
+<div style="max-width:600px; margin:0 auto;">
+  <div class="card" style="background:linear-gradient(160deg,rgba(79,70,229,.09) 0%,rgba(124,58,237,.05) 60%,transparent 100%); border-color:rgba(79,70,229,.22);">
+    <div class="card-body">
+      <form method="POST">
+        {{ form.hidden_tag() }}
+
+        <h3 style="font-family:'Outfit',system-ui,sans-serif; font-size:1rem; font-weight:700; color:var(--gray-600); text-transform:uppercase; letter-spacing:.12em; margin-bottom:var(--space-md);">{{ _('Name') }}</h3>
+        <div class="two-col">
+          {{ render_field(form.first_name) }}
+          {{ render_field(form.last_name) }}
+        </div>
+
+        <h3 style="font-family:'Outfit',system-ui,sans-serif; font-size:1rem; font-weight:700; color:var(--gray-600); text-transform:uppercase; letter-spacing:.12em; margin:var(--space-lg) 0 var(--space-md);">{{ _('Account') }}</h3>
+        {{ render_field(form.email) }}
+        {{ render_field(form.password) }}
+
+        <h3 style="font-family:'Outfit',system-ui,sans-serif; font-size:1rem; font-weight:700; color:var(--gray-600); text-transform:uppercase; letter-spacing:.12em; margin:var(--space-lg) 0 var(--space-md);">{{ _('Role') }}</h3>
+        {{ render_field(form.role) }}
+
+        <div class="form-actions">
+          {{ form.submit(class="btn btn-primary") }}
+          <a href="{{ url_for('admin.users_list') }}" class="btn btn-secondary">{{ _('Cancel') }}</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
