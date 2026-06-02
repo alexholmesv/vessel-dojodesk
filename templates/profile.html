@@ -1,0 +1,77 @@
+{% extends "shared/base.html" %}
+{% block title %}My Profile{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>My Profile</h1>
+  <a href="/settings" class="btn btn-secondary btn-sm">Edit Profile</a>
+</div>
+
+<div class="dash-grid">
+  <div class="dash-widgets" style="max-width:400px;">
+
+    <!-- Identity card -->
+    <div class="card">
+      <div class="card-header"><h3>Account</h3></div>
+      <div class="card-body">
+        <div class="dash-profile-body">
+          <div class="avatar-placeholder">
+            {{ current_user_initials or '?' }}
+          </div>
+          <div>
+            <p style="font-weight:700; font-size:1.05rem; color:var(--text);">{{ current_user_name }}</p>
+            <p style="font-size:.85rem; color:var(--text-muted); margin-top:3px;">{{ current_user_email }}</p>
+            <p style="font-size:.8rem; color:var(--gray-600); margin-top:4px; text-transform:uppercase; letter-spacing:.08em;">
+              {{ current_identity.identity_type if current_identity else '—' }}
+            </p>
+          </div>
+        </div>
+
+        <div style="margin-top:var(--space-md); padding-top:var(--space-md); border-top:1px solid var(--border);">
+          {% if current_user_bio %}
+          <p style="font-size:.875rem; color:var(--gray-700); line-height:1.5;">{{ current_user_bio }}</p>
+          {% else %}
+          <p style="font-size:.85rem; color:var(--text-muted);">No bio set.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Points -->
+    {% if current_identity %}
+    <div class="card">
+      <div class="card-header"><h3>Points</h3></div>
+      <div class="card-body">
+        <p style="font-family:var(--font-display); font-size:2.5rem; letter-spacing:.04em; color:var(--gold);">
+          {{ current_identity.points | default(0) }}
+        </p>
+        <p style="font-size:.85rem; color:var(--text-muted);">Yes-And points earned</p>
+      </div>
+    </div>
+    {% endif %}
+
+  </div>
+
+  <div class="dash-widgets" style="flex:1;">
+    <!-- Enrolled classes -->
+    <div class="card">
+      <div class="card-header"><h3>My Classes</h3></div>
+      <div class="card-body">
+        {% if classes %}
+        {% for c in classes %}
+        <div style="padding:10px 0; border-bottom:1px solid var(--border);">
+          <p style="font-weight:600; font-size:.95rem;">{{ c.title }}</p>
+          <p style="font-size:.8rem; color:var(--text-muted); margin-top:2px;">{{ c.schedule }}</p>
+          {% if c.teacher_name %}
+          <p style="font-size:.8rem; color:var(--gray-600); margin-top:2px;">Instructor: {{ c.teacher_name }}</p>
+          {% endif %}
+        </div>
+        {% endfor %}
+        {% else %}
+        <p style="color:var(--text-muted); font-size:.875rem;">Not enrolled in any classes yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
