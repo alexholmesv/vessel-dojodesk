@@ -487,7 +487,7 @@
     <div class="topbar-actions">
       <div class="topbar-desktop-utils">
         {# ── Locale Switcher — guarded by allow_multilang vessel rune ── #}
-        {% if vessel_allow_multilang and vessel_supported_locales %}
+        {% if vessel_allow_multilang %}
         <div class="lang-dropdown" id="langDropdown">
           <button class="lang-trigger" id="langTrigger" aria-haspopup="true" aria-expanded="false">
             <svg class="lang-globe" viewBox="0 0 16 16" aria-hidden="true">
@@ -551,7 +551,7 @@
     </nav>
     <div class="drawer-utils">
       {# Mobile locale switcher — only visible when allow_multilang is active #}
-      {% if vessel_allow_multilang and vessel_supported_locales %}
+      {% if vessel_allow_multilang %}
       <div class="drawer-lang-row">
         {% for code in vessel_supported_locales %}
           <a href="/set-locale?locale={{ code }}&next={{ request.path }}"
