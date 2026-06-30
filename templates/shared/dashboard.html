@@ -31,11 +31,11 @@
           {{ avatar_img(current_user, "avatar-lg") }}
         </div>
         <div style="min-width:0;">
-          <div style="font-weight:700; font-size:1.05rem; color:#fff;">{{ current_user.full_name }}</div>
+          <div style="font-weight:700; font-size:1.05rem; color:white;">{{ current_user.full_name }}</div>
           <div style="font-size:.8rem; color:rgba(255,255,255,.6); word-break:break-all; margin-top:2px;">{{ current_user.email }}</div>
           <div class="mt-sm">{{ grade_badge(current_user) }}</div>
           <div class="mt-sm">
-            <a href="{{ url_for('student.profile_edit') }}" class="btn btn-sm" style="background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:var(--radius-md);">{{ _('Edit profile') }}</a>
+            <a href="{{ url_for('student.profile_edit') }}" class="btn btn-sm" style="background:rgba(255,255,255,.15);color:white;border:1px solid rgba(255,255,255,.25);border-radius:var(--radius-md);">{{ _('Edit profile') }}</a>
           </div>
         </div>
       </div>
@@ -45,7 +45,7 @@
     {% set fg = current_user.belt_fg %}{% set ac = current_user.belt_accent %}
     {% set is_dan = current_user.grade and 'dan' in current_user.grade %}
     {% set dan_num = current_user.grade | replace('dan','') | int if is_dan else 0 %}
-    <div class="grade-card" style="background:linear-gradient(135deg,{{ current_user.belt_color }} 0%, color-mix(in srgb,{{ current_user.belt_color }} 70%,#000) 100%); color:{{ fg }};{% if is_dan %} border:2px solid #c9a227; box-shadow:0 0 0 1px rgba(201,162,39,.3);{% endif %}">
+    <div class="grade-card" style="background:linear-gradient(135deg,{{ current_user.belt_color }} 0%, color-mix(in srgb,{{ current_user.belt_color }} 70%,#000) 100%); color:{{ fg }};{% if is_dan %} border:2px solid var(--gold); box-shadow:0 0 0 1px rgba(201,162,39,.3);{% endif %}">
       {% if is_dan %}{% for i in range(dan_num) %}<span style="position:absolute;right:{{ 6 + i * 10 }}px;top:0;bottom:0;width:4px;background:rgba(255,255,255,.75);border-radius:2px;pointer-events:none;"></span>{% endfor %}{% endif %}
       <div style="font-size:.75rem; text-transform:uppercase; letter-spacing:.1em; color:{{ ac }}; opacity:.8;">{{ _('Current Grade') }}</div>
       <div class="grade-label" style="color:{{ fg }};">{{ current_user.grade_label }}</div>
@@ -132,7 +132,7 @@
       <div class="card-header collapse-header" onclick="toggleCard('card-dojo-finances')">
         <h3>💰 {{ _('Dojo Finances') }}</h3>
         <div style="display:flex;align-items:center;gap:var(--space-sm);">
-          <span class="badge" style="background:rgba(255,255,255,.18);color:#fff;">{{ current_user.display_role }}</span>
+          <span class="badge" style="background:rgba(255,255,255,.18);color:white;">{{ current_user.display_role }}</span>
           <button type="button" class="collapse-btn" tabindex="-1" aria-hidden="true">
             <svg class="collapse-chevron" viewBox="0 0 10 6" width="12" height="12"><polyline points="1,1 5,5 9,1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
           </button>
@@ -144,7 +144,7 @@
           {# Balance headline #}
           <div style="text-align:center; margin-bottom:var(--space-md);">
             <div style="font-size:.68rem; text-transform:uppercase; letter-spacing:.12em; color:rgba(255,255,255,.5); margin-bottom:4px;">{{ _('Net balance this month') }}</div>
-            <div style="font-family:'Outfit',sans-serif; font-size:2rem; font-weight:800; letter-spacing:.02em; color:{{ '#6ee7b7' if finance_data.balance >= 0 else '#fca5a5' }};">
+            <div style="font-family:'Outfit',sans-serif; font-size:2rem; font-weight:800; letter-spacing:.02em; color:{{ 'var(--finance-income)' if finance_data.balance >= 0 else 'var(--finance-expense)' }};">
               {{ "+" if finance_data.balance >= 0 else "" }}€{{ "%.2f"|format(finance_data.balance) }}
             </div>
           </div>
@@ -157,19 +157,19 @@
             <div>
               <div style="display:flex; justify-content:space-between; font-size:.72rem; color:rgba(255,255,255,.6); margin-bottom:3px;">
                 <span style="text-transform:uppercase; letter-spacing:.08em;">{{ _('Income') }}</span>
-                <strong style="color:#6ee7b7;">€{{ "%.2f"|format(finance_data.total_income) }}</strong>
+                <strong style="color:var(--finance-income);">€{{ "%.2f"|format(finance_data.total_income) }}</strong>
               </div>
               <div style="height:8px; border-radius:4px; background:rgba(255,255,255,.1); overflow:hidden;">
-                <div class="dash-fin-bar" style="height:100%; border-radius:4px; background:linear-gradient(90deg,#34d399,#6ee7b7); width:0; transition:width 1s cubic-bezier(.4,0,.2,1);" data-w="{{ inc_pct }}"></div>
+                <div class="dash-fin-bar" style="height:100%; border-radius:4px; background:linear-gradient(90deg,var(--finance-income-dark),var(--finance-income)); width:0; transition:width 1s cubic-bezier(.4,0,.2,1);" data-w="{{ inc_pct }}"></div>
               </div>
             </div>
             <div>
               <div style="display:flex; justify-content:space-between; font-size:.72rem; color:rgba(255,255,255,.6); margin-bottom:3px;">
                 <span style="text-transform:uppercase; letter-spacing:.08em;">{{ _('Expenses') }}</span>
-                <strong style="color:#fca5a5;">€{{ "%.2f"|format(finance_data.total_expenses) }}</strong>
+                <strong style="color:var(--finance-expense);">€{{ "%.2f"|format(finance_data.total_expenses) }}</strong>
               </div>
               <div style="height:8px; border-radius:4px; background:rgba(255,255,255,.1); overflow:hidden;">
-                <div class="dash-fin-bar" style="height:100%; border-radius:4px; background:linear-gradient(90deg,#f87171,#fca5a5); width:0; transition:width 1s cubic-bezier(.4,0,.2,1);" data-w="{{ exp_pct }}"></div>
+                <div class="dash-fin-bar" style="height:100%; border-radius:4px; background:linear-gradient(90deg,var(--red),var(--finance-expense)); width:0; transition:width 1s cubic-bezier(.4,0,.2,1);" data-w="{{ exp_pct }}"></div>
               </div>
             </div>
           </div>
@@ -177,17 +177,17 @@
           {# Stats row #}
           <div style="font-size:.8rem; color:rgba(255,255,255,.65); border-top:1px solid rgba(255,255,255,.15); padding-top:var(--space-sm); display:flex; flex-direction:column; gap:3px;">
             <div style="display:flex; justify-content:space-between;">
-              <span>{{ _('Active members') }}</span><strong style="color:#fff;">{{ finance_data.active_count }}</strong>
+              <span>{{ _('Active members') }}</span><strong style="color:white;">{{ finance_data.active_count }}</strong>
             </div>
             <div style="display:flex; justify-content:space-between;">
-              <span>{{ _('Monthly fee revenue') }}</span><strong style="color:#6ee7b7;">€{{ "%.2f"|format(finance_data.active_fee_monthly) }}</strong>
+              <span>{{ _('Monthly fee revenue') }}</span><strong style="color:var(--finance-income);">€{{ "%.2f"|format(finance_data.active_fee_monthly) }}</strong>
             </div>
           </div>
         {% else %}
           <p style="font-size:.875rem; color:rgba(255,255,255,.6);">{{ _('No financial data this month yet.') }}</p>
         {% endif %}
         <div style="margin-top:var(--space-md); display:flex; gap:var(--space-sm); flex-wrap:wrap;">
-          <a href="{{ url_for('admin.finance_overview') }}" class="btn btn-sm" style="background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:var(--radius-md);">📊 {{ _('Full Finance Tab') }}</a>
+          <a href="{{ url_for('admin.finance_overview') }}" class="btn btn-sm" style="background:rgba(255,255,255,.18);color:white;border:1px solid rgba(255,255,255,.25);border-radius:var(--radius-md);">📊 {{ _('Full Finance Tab') }}</a>
           <a href="{{ url_for('admin.export_attendance') }}" class="btn btn-sm" style="background:rgba(0,0,0,.2);color:rgba(255,255,255,.8);border:1px solid rgba(255,255,255,.15);border-radius:var(--radius-md);">⬇ CSV</a>
         </div>
       </div>
@@ -221,7 +221,7 @@
     {# ── Belt distribution — admins only ── #}
     {% if belt_distribution %}
     {% set belt_total = belt_distribution | sum(attribute='count') %}
-    <div class="card collapsible-card" id="card-members" style="background:linear-gradient(135deg,#0f4c75 0%,#1565c0 45%,#0288d1 100%);border:1px solid rgba(255,255,255,.12)!important;">
+    <div class="card collapsible-card" id="card-members" style="background:linear-gradient(135deg,var(--indigo-dark) 0%,var(--indigo) 45%,var(--indigo-light) 100%);border:1px solid rgba(255,255,255,.12)!important;">
       <div class="card-header collapse-header" onclick="toggleCard('card-members')">
         <h3>{{ _('Members') }}</h3>
         <div style="display:flex;align-items:center;gap:var(--space-sm);">
@@ -256,7 +256,7 @@
               {% endfor %}
             </svg>
             <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">
-              <div style="font-family:'Outfit',sans-serif;font-size:1.4rem;font-weight:800;line-height:1;color:#fff;">{{ belt_total }}</div>
+              <div style="font-family:'Outfit',sans-serif;font-size:1.4rem;font-weight:800;line-height:1;color:white;">{{ belt_total }}</div>
               <div style="font-size:.62rem;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,255,255,.55);">{{ _('total') }}</div>
             </div>
           </div>
@@ -265,9 +265,9 @@
             {% for row in belt_distribution %}
             {% if row.count > 0 %}
             <div style="display:flex; align-items:center; gap:6px; font-size:.8rem;">
-              <span style="width:10px;height:10px;border-radius:2px;flex-shrink:0;background:{{ row.color }};{% if row.color == '#f8f8f8' %}border:1px solid rgba(255,255,255,.4);{% endif %}"></span>
+              <span style="width:10px;height:10px;border-radius:2px;flex-shrink:0;background:{{ row.color }};{% if row.color == 'var(--gray-100)' %}border:1px solid rgba(255,255,255,.4);{% endif %}"></span>
               <span style="flex:1;color:rgba(255,255,255,.75);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ row.label }}</span>
-              <strong style="color:#fff;flex-shrink:0;">{{ row.count }}</strong>
+              <strong style="color:white;flex-shrink:0;">{{ row.count }}</strong>
             </div>
             {% endif %}
             {% endfor %}
@@ -277,9 +277,9 @@
       {# Clickable grade rows #}
       {% for row in belt_distribution %}
       <a href="{{ url_for('admin.users_list', grade=row.code) }}" class="belt-row" style="border-top:1px solid rgba(255,255,255,.1);">
-        <span class="belt-dot" style="background:{{ row.color }};{% if row.color == '#f8f8f8' %}border-color:rgba(255,255,255,.4);{% endif %}"></span>
+        <span class="belt-dot" style="background:{{ row.color }};{% if row.color == 'var(--gray-100)' %}border-color:rgba(255,255,255,.4);{% endif %}"></span>
         <span class="belt-row-label" style="color:rgba(255,255,255,.8);">{{ row.label }}</span>
-        <span class="belt-row-count" style="color:#fff;">{{ row.count }}</span>
+        <span class="belt-row-count" style="color:white;">{{ row.count }}</span>
       </a>
       {% endfor %}
       </div>{# end card-collapsible #}

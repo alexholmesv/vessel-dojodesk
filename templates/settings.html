@@ -61,9 +61,9 @@ async function saveProfile() {
     });
     const data = await res.json();
     st.textContent = data.ok ? 'Saved.' : (data.error || 'Error saving.');
-    st.style.color = data.ok ? 'var(--green)' : '#f87171';
+    st.style.color = data.ok ? 'var(--green)' : 'var(--red)';
     st.style.display = 'block';
-  } catch { st.textContent = 'Network error.'; st.style.color = '#f87171'; st.style.display = 'block'; }
+  } catch { st.textContent = 'Network error.'; st.style.color = 'var(--red)'; st.style.display = 'block'; }
 }
 
 async function savePassword() {
@@ -73,11 +73,11 @@ async function savePassword() {
   const st   = document.getElementById('s-pw-status');
   if (nw !== conf) {
     st.textContent = 'New passwords do not match.';
-    st.style.color = '#f87171'; st.style.display = 'block'; return;
+    st.style.color = 'var(--red)'; st.style.display = 'block'; return;
   }
   if (nw.length < 8) {
     st.textContent = 'Password must be at least 8 characters.';
-    st.style.color = '#f87171'; st.style.display = 'block'; return;
+    st.style.color = 'var(--red)'; st.style.display = 'block'; return;
   }
   try {
     const res  = await fetch('/api/profile/change-password', {
@@ -86,10 +86,10 @@ async function savePassword() {
     });
     const data = await res.json();
     st.textContent = data.ok ? 'Password updated.' : (data.error || 'Could not update password.');
-    st.style.color = data.ok ? 'var(--green)' : '#f87171';
+    st.style.color = data.ok ? 'var(--green)' : 'var(--red)';
     st.style.display = 'block';
     if (data.ok) { ['s-pw-current','s-pw-new','s-pw-confirm'].forEach(id => document.getElementById(id).value = ''); }
-  } catch { st.textContent = 'Network error.'; st.style.color = '#f87171'; st.style.display = 'block'; }
+  } catch { st.textContent = 'Network error.'; st.style.color = 'var(--red)'; st.style.display = 'block'; }
 }
 </script>
 {% endblock %}

@@ -42,7 +42,7 @@
     {% set fg = user.belt_fg %}{% set ac = user.belt_accent %}
     {% set is_dan = 'dan' in user.grade %}
     {% set dan_num = user.grade | replace('dan','') | int if is_dan else 0 %}
-    <div class="grade-card" style="background:linear-gradient(135deg,{{ user.belt_color }} 0%, color-mix(in srgb,{{ user.belt_color }} 70%,#000) 100%); color:{{ fg }};{% if is_dan %} border:2px solid #c9a227; box-shadow:0 0 0 1px rgba(201,162,39,.3);{% endif %}">
+    <div class="grade-card" style="background:linear-gradient(135deg,{{ user.belt_color }} 0%, color-mix(in srgb,{{ user.belt_color }} 70%,#000) 100%); color:{{ fg }};{% if is_dan %} border:2px solid var(--gold); box-shadow:0 0 0 1px rgba(201,162,39,.3);{% endif %}">
       {% if is_dan %}{% for i in range(dan_num) %}<span style="position:absolute;right:{{ 6 + i*10 }}px;top:0;bottom:0;width:4px;background:rgba(255,255,255,.75);border-radius:2px;pointer-events:none;"></span>{% endfor %}{% endif %}
       <div style="font-size:.68rem; text-transform:uppercase; letter-spacing:.12em; color:{{ ac }}; opacity:.85;">{{ _('Grade') }}</div>
       <div class="grade-label" style="color:{{ fg }};">{{ user.grade_label }}</div>

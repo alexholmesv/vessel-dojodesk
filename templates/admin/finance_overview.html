@@ -103,8 +103,8 @@
         <svg viewBox="0 0 36 36" class="donut-svg">
           <defs>
             <linearGradient id="donut-grad-members" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#4f6ef8"/>
-              <stop offset="100%" stop-color="#8b5cf6"/>
+              <stop offset="0%" stop-color="var(--indigo)"/>
+              <stop offset="100%" stop-color="var(--purple)"/>
             </linearGradient>
           </defs>
           <circle cx="18" cy="18" r="15.9155" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="3.5"/>
@@ -504,7 +504,7 @@
   <div class="card-header card-hdr-red collapsible-header" onclick="cardToggle('card-expenses')">
     <h3>📉 {{ _('Expenses breakdown') }}</h3>
     <div style="display:flex;align-items:center;gap:var(--space-md);margin-left:auto;">
-      <span style="font-size:1rem;font-weight:700;color:#fca5a5;">€{{ "%.2f"|format(data.total_expenses) }}</span>
+      <span style="font-size:1rem;font-weight:700;color:var(--finance-expense);">€{{ "%.2f"|format(data.total_expenses) }}</span>
       <svg class="card-chevron" viewBox="0 0 10 6" width="12" height="12"><polyline points="1,1 5,5 9,1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
     </div>
   </div>
@@ -678,7 +678,7 @@
     font-size:1.05rem;
     text-transform:uppercase;
     letter-spacing:.18em;
-    color:#fff;
+    color:white;
   }
   .finance-page .card-body,
   .finance-page .card-body * {
@@ -737,9 +737,9 @@
   .finance-label { font-size:.7rem; text-transform:uppercase; letter-spacing:.07em; color:rgba(255,255,255,.5); }
   .finance-value { font-size:1.4rem; font-weight:700; }
   .fv-income   { color:#86efac; }
-  .fv-expenses { color:#fca5a5; }
+  .fv-expenses { color:var(--finance-expense); }
   .fv-positive { color:#86efac; }
-  .fv-negative { color:#fca5a5; }
+  .fv-negative { color:var(--finance-expense); }
   .finance-strip-sub { text-align:center; font-size:.75rem; color:rgba(255,255,255,.3); padding:var(--space-xs) var(--space-md) var(--space-md); }
 
   /* Chart 1 — flow bar */
@@ -748,9 +748,9 @@
   .flow-seg { height:100%; display:flex; align-items:center; justify-content:center; border-radius:99px;
               width:0; transition:width 1.2s cubic-bezier(0.4,0,0.2,1); }
   .flow-seg.animated { width:var(--w); }
-  .flow-income-seg  { background:linear-gradient(90deg,#10b981,#34d399); }
-  .flow-expense-seg { background:linear-gradient(90deg,#ef4444,#f87171); }
-  .flow-label { font-size:.6rem; color:#fff; white-space:nowrap; overflow:hidden; opacity:.8; }
+  .flow-income-seg  { background:linear-gradient(90deg,#10b981,var(--finance-income-dark)); }
+  .flow-expense-seg { background:linear-gradient(90deg,#ef4444,var(--red)); }
+  .flow-label { font-size:.6rem; color:white; white-space:nowrap; overflow:hidden; opacity:.8; }
   .flow-legend { display:flex; align-items:center; font-size:.72rem; color:rgba(255,255,255,.4); margin-top:6px; }
   .flow-dot { width:8px; height:8px; border-radius:50%; display:inline-block; margin-right:4px; }
   .flow-dot-in  { background:#10b981; }
@@ -764,16 +764,16 @@
   .card.collapsed .collapse-body { display:none !important; }
 
   /* ── Gradient headers ── */
-  .card-hdr-indigo { background:linear-gradient(135deg,#3730a3 0%,#4f46e5 55%,#7c3aed 100%); color:#fff; border-bottom-color:rgba(79,70,229,.4); }
-  .card-hdr-indigo h3 { color:#fff; }
-  .card-hdr-blue   { background:linear-gradient(135deg,#0369a1 0%,#0284c7 55%,#0ea5e9 100%); color:#fff; border-bottom-color:rgba(14,165,233,.4); }
-  .card-hdr-blue h3 { color:#fff; }
-  .card-hdr-green  { background:linear-gradient(135deg,#065f46 0%,#059669 55%,#10b981 100%); color:#fff; border-bottom-color:rgba(16,185,129,.4); }
-  .card-hdr-green h3 { color:#fff; }
-  .card-hdr-gold   { background:linear-gradient(135deg,#78350f 0%,#b45309 55%,#d97706 100%); color:#fff; border-bottom-color:rgba(217,119,6,.4); }
-  .card-hdr-gold h3 { color:#fff; }
-  .card-hdr-red    { background:linear-gradient(135deg,#7f1d1d 0%,#b91c1c 55%,#ef4444 100%); color:#fff; border-bottom-color:rgba(239,68,68,.4); }
-  .card-hdr-red h3 { color:#fff; }
+  .card-hdr-indigo { background:linear-gradient(135deg,#3730a3 0%,#4f46e5 55%,#7c3aed 100%); color:white; border-bottom-color:rgba(79,70,229,.4); }
+  .card-hdr-indigo h3 { color:white; }
+  .card-hdr-blue   { background:linear-gradient(135deg,#0369a1 0%,#0284c7 55%,#0ea5e9 100%); color:white; border-bottom-color:rgba(14,165,233,.4); }
+  .card-hdr-blue h3 { color:white; }
+  .card-hdr-green  { background:linear-gradient(135deg,#065f46 0%,#059669 55%,#10b981 100%); color:white; border-bottom-color:rgba(16,185,129,.4); }
+  .card-hdr-green h3 { color:white; }
+  .card-hdr-gold   { background:linear-gradient(135deg,#78350f 0%,#b45309 55%,#d97706 100%); color:white; border-bottom-color:rgba(217,119,6,.4); }
+  .card-hdr-gold h3 { color:white; }
+  .card-hdr-red    { background:linear-gradient(135deg,#7f1d1d 0%,#b91c1c 55%,#ef4444 100%); color:white; border-bottom-color:rgba(239,68,68,.4); }
+  .card-hdr-red h3 { color:white; }
   .card-hdr-subtle { background:linear-gradient(135deg,rgba(79,110,248,.12),rgba(139,92,246,.08)); }
 
   /* ── Card body tints — light gradient echoing each header palette ── */
@@ -814,16 +814,16 @@
   .payment-summary { display:flex; gap:var(--space-lg); font-size:.875rem; margin-left:auto; }
   .payment-stat { display:flex; flex-direction:column; gap:1px; }
   .ps-label { font-size:.65rem; text-transform:uppercase; color:rgba(255,255,255,.5); }
-  .ps-value { font-size:1rem; font-weight:700; color:#fff; }
+  .ps-value { font-size:1rem; font-weight:700; color:white; }
   .ps-income   { color:#86efac; }
-  .ps-expenses { color:#fca5a5; }
+  .ps-expenses { color:var(--finance-expense); }
   @media(max-width:600px){ .payment-summary { flex-direction:column; gap:2px; } }
 
   /* ── Month tabs ── */
   .month-tabs { display:flex; gap:6px; margin-bottom:var(--space-sm); overflow-x:auto; padding-bottom:4px; }
   .month-tab { padding:6px 14px; border-radius:99px; border:1.5px solid var(--border); background:var(--gray-100); font-size:.82rem; font-weight:600; cursor:pointer; white-space:nowrap; transition:all .18s; color:var(--text-muted); }
   .month-tab:hover { border-color:var(--indigo); color:var(--indigo); }
-  .month-tab.active { background:var(--grad-primary); color:#fff; border-color:transparent; box-shadow:0 2px 8px rgba(79,110,248,.35); }
+  .month-tab.active { background:var(--grad-primary); color:white; border-color:transparent; box-shadow:0 2px 8px rgba(79,110,248,.35); }
 
   /* ── Pay filter bar ── */
   .pay-filter-bar { display:flex; gap:6px; margin-bottom:var(--space-md); }
@@ -843,7 +843,7 @@
   .icr-purple { background:linear-gradient(90deg,#7c3aed,#9c36b5); }
   .icr-red    { background:linear-gradient(90deg,#b91c1c,#ef4444); }
   .icr-orange { background:linear-gradient(90deg,#c2410c,#f97316); }
-  .icr-val { font-size:.7rem; color:#fff; white-space:nowrap; overflow:hidden; font-weight:600; }
+  .icr-val { font-size:.7rem; color:white; white-space:nowrap; overflow:hidden; font-weight:600; }
   .icr-pct { width:32px; text-align:right; font-size:.75rem; color:var(--text-muted); flex-shrink:0; }
 
   /* ── Finance table ── */
@@ -858,7 +858,7 @@
   .expense-group { margin-bottom:var(--space-sm); }
   .expense-group-header { display:flex; justify-content:space-between; font-weight:600; font-size:.9rem; padding:4px 0; }
   .expense-line-item { display:flex; justify-content:space-between; font-size:.82rem; padding:2px 0 2px var(--space-md); }
-  .income   { color:#27ae60; }
+  .income   { color:var(--green); }
   .expenses { color:#e74c3c; }
 
   /* ── Balance card ── */
@@ -871,7 +871,7 @@
   .payment-tracking-table td { padding:10px 8px; border-bottom:1px solid var(--border); vertical-align:middle; }
   .payment-tracking-table tfoot td { padding-top:var(--space-sm); font-size:.9rem; border-top:2px solid var(--border); }
   .payment-row.row-inactive { background:var(--gray-50); }
-  .payment-row.row-paid td:first-child { border-left:3px solid #27ae60; }
+  .payment-row.row-paid td:first-child { border-left:3px solid var(--green); }
   .payment-row.row-unpaid td:first-child { border-left:3px solid transparent; }
   .notes-cell { font-size:.8rem; color:var(--text-muted); }
   .payment-toggle { display:inline-flex; align-items:center; gap:4px; padding:5px 12px; border-radius:99px; font-size:.75rem; font-weight:600; cursor:pointer; border:1.5px solid var(--border); background:var(--gray-50); color:var(--gray-600); transition:background .15s,color .15s,border-color .15s; white-space:nowrap; }
@@ -882,9 +882,9 @@
 
   /* Chart 5 — EFB per-event progress */
   .efb-prog { height:4px; background:rgba(255,255,255,.08); border-radius:99px; overflow:hidden; margin-top:6px; }
-  .efb-prog-fill { height:100%; border-radius:99px; background:linear-gradient(90deg,#10b981,#34d399);
+  .efb-prog-fill { height:100%; border-radius:99px; background:linear-gradient(90deg,#10b981,var(--finance-income-dark));
                    width:0; transition:width 1.2s cubic-bezier(0.4,0,0.2,1); }
-  .efb-prog-fill.efb-prog-full { background:linear-gradient(90deg,#8b5cf6,#4f6ef8); }
+  .efb-prog-fill.efb-prog-full { background:linear-gradient(90deg,var(--purple),var(--indigo)); }
   .efb-prog-fill.animated { width:var(--w); }
 
   /* ── Event Finance Breakdown ── */
@@ -1061,7 +1061,7 @@
         const colH = (d.collected / maxVal) * chartH * progress;
         if (colH > 1) {
           const g = ctx.createLinearGradient(x, bot - colH, x, bot);
-          g.addColorStop(0, '#34d399');
+          g.addColorStop(0, 'var(--finance-income-dark)');
           g.addColorStop(1, '#059669');
           ctx.fillStyle = g;
           ctx.beginPath();

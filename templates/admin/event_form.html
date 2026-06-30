@@ -78,7 +78,7 @@
           {% for item in event.cost_items %}
           <tr id="cost-row-{{ item.id }}">
             <td style="padding:8px; border-bottom:1px solid var(--border);">{{ item.concept }}</td>
-            <td style="padding:8px; border-bottom:1px solid var(--border); text-align:right; color:var(--expenses, #f87171);">€{{ "%.2f"|format(item.cost) }}</td>
+            <td style="padding:8px; border-bottom:1px solid var(--border); text-align:right; color:var(--expenses, var(--red));">€{{ "%.2f"|format(item.cost) }}</td>
             <td style="padding:8px; border-bottom:1px solid var(--border); text-align:right;">
               <button class="btn btn-sm btn-danger cost-delete-btn"
                       data-cost-id="{{ item.id }}"
@@ -267,7 +267,7 @@
       row.id = 'cost-row-' + data.id;
       row.innerHTML = `
         <td style="padding:8px;border-bottom:1px solid var(--border);">${data.concept}</td>
-        <td style="padding:8px;border-bottom:1px solid var(--border);text-align:right;color:var(--expenses,#f87171);">€${data.cost.toFixed(2)}</td>
+        <td style="padding:8px;border-bottom:1px solid var(--border);text-align:right;color:var(--expenses,var(--red));">€${data.cost.toFixed(2)}</td>
         <td style="padding:8px;border-bottom:1px solid var(--border);text-align:right;">
           <button class="btn btn-sm btn-danger cost-delete-btn"
                   data-cost-id="${data.id}"
