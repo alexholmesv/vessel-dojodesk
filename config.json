@@ -150,5 +150,6 @@
       "belt": "black"
     }
   ],
-  "version": "2.0.0"
+  "version": "2.0.0",
+  "archetype_templates": false
 }

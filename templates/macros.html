@@ -1,0 +1,47 @@
+{#- DojoDesk macros: the original app's shared/macros.html (avatar_img, grade_badge), ported 2026-12-16.
+    Belt colours come from tokens (--dd-belt-<key>, -fg), never from hex values.
+
+    `dd_ready` lists the DojoDesk pages that are ported. A link to a page that is not in it is
+    left out, so no screen links to an unported (broken) page. Add a page here when it lands. -#}
+{%- set dd_ready = ['dashboard'] -%}
+
+{# ── Avatar img or placeholder (Kotodama: the renderer's resolved avatar URL) ── #}
+{% macro avatar_img(src, name, size="") %}
+  {%- if src and (src.startswith('/') or src.startswith('http') or src.startswith('data:image')) -%}
+    <img src="{{ src }}" alt="{{ name }}" class="avatar {{ size }}">
+  {%- else -%}
+    <div class="avatar-placeholder {{ size }}" aria-hidden="true">👤</div>
+  {%- endif -%}
+{% endmacro %}
+
+{# ── Grade badge (grade = dojo_dashboard._grade(...) or None) ── #}
+{% macro grade_badge(grade) %}
+  {% if grade %}
+    {% if grade.is_dan %}
+      {% set rpad = 8 + grade.dan_num * 5 %}
+      <span class="badge"
+            style="background:var(--dd-belt-{{ grade.belt }}); color:var(--dd-belt-{{ grade.belt }}-fg); position:relative; overflow:hidden;
+                   padding-right:{{ rpad }}px;">
+        {{ grade.label }}
+        {% for i in range(grade.dan_num) %}
+          <span style="position:absolute; right:{{ 3 + i * 5 }}px; top:0; bottom:0; width:3px; background:rgba(255,255,255,.85);"></span>
+        {% endfor %}
+      </span>
+    {% else %}
+      <span class="badge"
+            style="background:var(--dd-belt-{{ grade.belt }}); color:var(--dd-belt-{{ grade.belt }}-fg);
+                   border:{{ '1px solid var(--dd-belt-outline)' if grade.belt == 'white' else 'none' }};">
+        {{ grade.label }}
+      </span>
+    {% endif %}
+  {% else %}
+    <span class="badge badge-gray">{{ _('No grade') }}</span>
+  {% endif %}
+{% endmacro %}
+
+{# ── Collapse chevron used by every collapsible card header ── #}
+{% macro chevron() %}
+  <span class="collapse-btn" aria-hidden="true">
+    <svg class="collapse-chevron" viewBox="0 0 10 6" width="12" height="12"><polyline points="1,1 5,5 9,1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+  </span>
+{% endmacro %}

@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{#- DojoDesk sign-in: faithful port of the original app's auth/login.html, 2026-12-16.
+    Kotodama posts email + password to /login. The original "Remember me" box is left out:
+    Kotodama sessions have no remember option. Forgot-password link and reset notice are Kotodama's. -#}
+
+{% block title %}{{ _('Log in') }}{% endblock %}
+
+{% block content %}
+<div style="max-width:400px; margin:0 auto; margin-top:var(--dd-space-xl);">
+  <div class="text-center mb-md">
+    <h1 style="font-family:var(--dd-font-display); font-size:2rem;">
+      Dojo<span style="color:var(--dd-red);">Desk</span>
+    </h1>
+    <p class="text-muted">{{ tenant.name }}</p>
+  </div>
+
+  {% if request.args.get('reset') %}
+    <ul class="flash-list"><li class="flash flash-success" role="status">{{ _('Password updated. Please log in with your new password.') }}</li></ul>
+  {% endif %}
+  {% if error %}
+    <ul class="flash-list"><li class="flash flash-danger" role="alert">{{ error }}</li></ul>
+  {% endif %}
+
+  <div class="card">
+    <div class="card-header"><h2>{{ _('Log in') }}</h2></div>
+    <div class="card-body">
+      <form method="POST" action="/login" autocomplete="on">
+        <div class="form-group">
+          <label for="email">{{ _('Email') }}</label>
+          <input id="email" type="text" name="email" inputmode="email" autocomplete="username" required autofocus placeholder="you@example.com">
+        </div>
+
+        <div class="form-group">
+          <label for="password">{{ _('Password') }}</label>
+          <input id="password" type="password" name="password" autocomplete="current-password" required placeholder="{{ _('Your password') }}">
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">{{ _('Log in') }}</button>
+        </div>
+      </form>
+      <p class="mt-md" style="font-size:.85rem;"><a href="/forgot-password">{{ _('Forgot your password?') }}</a></p>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

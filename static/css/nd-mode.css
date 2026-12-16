@@ -1,38 +1,47 @@
 /* ═════════════════════════════════════════════════════════════
-   DOJODESK ND MODE — layout changes under [data-mode="nd"].
-   Colour/size calming lives in tokens.css; this file changes structure:
-   no floating pill nav (a plain, always-visible link list instead),
-   one column, labels always shown, no motion. Phase 22.2 (2026-12-16).
+   DOJODESK ND MODE — changes under [data-mode="nd"] on <html>.
+   The original app had no ND mode; this is the Kotodama layer on top
+   of the faithful port (2026-12-16). Colour calming is in tokens.css;
+   this file changes structure: a plain always-visible link list instead
+   of the floating pill, no watermark or ambient glow, no motion.
    ═════════════════════════════════════════════════════════════ */
 
-/* The floating pill and the dropdown are replaced by the plain nav list */
-[data-mode="nd"] .dd-pill,
-[data-mode="nd"] .dd-menu-btn { display: none !important; }
-
-.dd-nd-nav { display: none; }
-[data-mode="nd"] .dd-nd-nav {
-  display: flex; flex-wrap: wrap; gap: var(--dd-s-2);
-  padding: var(--dd-s-3) 0; border-bottom: 1px solid var(--dd-line);
+/* Plain link list under the topbar (hidden outside ND mode) */
+.nd-nav { display: none; }
+[data-mode="nd"] .nd-nav {
+  display: flex; flex-wrap: wrap; gap: var(--dd-space-sm);
+  padding: var(--dd-space-sm) 0; border-bottom: 1px solid var(--dd-border);
 }
-[data-mode="nd"] .dd-nd-nav a {
-  display: inline-flex; align-items: center; min-height: var(--dd-tap-min); padding: 0 var(--dd-s-4);
-  border: 1px solid var(--dd-line-strong); border-radius: var(--dd-r-sm);
-  color: var(--dd-ink-900); font-weight: 600;
+[data-mode="nd"] .nd-nav a {
+  display: inline-flex; align-items: center; min-height: var(--dd-tap-min); padding: 0 var(--dd-space-md);
+  border: 1px solid var(--dd-border); border-radius: var(--dd-radius-sm);
+  color: var(--dd-text); font-weight: 600;
 }
-[data-mode="nd"] .dd-nd-nav a[aria-current="page"] { border-color: var(--dd-indigo); background: var(--dd-indigo-soft); }
+[data-mode="nd"] .nd-nav a[aria-current="page"] { border-color: var(--dd-indigo); background: var(--dd-indigo-light); }
+[data-mode="nd"] .nd-nav a:hover { text-decoration: none; border-color: var(--dd-indigo); }
 
-/* Language, ND switch and sign-out stay reachable on phones too */
-[data-mode="nd"] .dd-topbar__utils { display: flex; }
+/* No floating pill, so no room kept for it */
+[data-mode="nd"] .bottom-nav-pill { display: none !important; }
+[data-mode="nd"] main { padding-bottom: var(--dd-space-xl); }
 
-/* One column, no extra bottom room for a pill that is not there */
-[data-mode="nd"] .dd-grid,
-[data-mode="nd"] .dd-grid--3 { grid-template-columns: 1fr; }
-[data-mode="nd"].dd-has-pill .dd-main,
-[data-mode="nd"] .dd-has-pill .dd-main { padding-bottom: var(--dd-s-6); }
+/* No watermark, ambient glow or decorative circle */
+[data-mode="nd"] .kanji-bg,
+[data-mode="nd"] body::before,
+[data-mode="nd"] .grade-card::before,
+[data-mode="nd"] .news-item::before { display: none; }
 
-[data-mode="nd"] .dd-watermark,
-[data-mode="nd"] body::before { display: none; }
-
+/* No motion: entrances, hover lifts, pulses, animated bars */
 [data-mode="nd"] *,
 [data-mode="nd"] *::before,
 [data-mode="nd"] *::after { animation: none !important; transition: none !important; }
+[data-mode="nd"] .card:hover,
+[data-mode="nd"] .btn:hover,
+[data-mode="nd"] .badge:hover,
+[data-mode="nd"] img.avatar:hover { transform: none; }
+[data-mode="nd"] .belt-row:hover { padding-left: var(--dd-space-md); }
+
+/* Same stillness for anyone whose system asks for reduced motion (DOJODESK_DESIGN.md, Motion) */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .card:hover, .btn:hover, .badge:hover, img.avatar:hover { transform: none; }
+}

@@ -1,52 +1,234 @@
-{% extends 'base.html' %}
-{#- DojoDesk dashboard, first version (Phase 22.2 layout, 2026-12-16): proves the frame.
-    News, events, belts and fees cards arrive with their screens (22.3-22.7). -#}
+{% extends "base.html" %}
+{#- DojoDesk dashboard: faithful port of the original app's shared/dashboard.html, 2026-12-16.
+    Same cards, order, classes and inline styles; colours are tokens. Data: vessel_engine/dojo_dashboard.py.
+    Cards for features not built yet keep their original empty states:
+    payments + finances (22.6), passport + events (22.5), news (22.4). Links appear when their page
+    is in dd_ready (macros.html). RSVP, reactions and comments scripts return with 22.4 / 22.5. -#}
+{% from "macros.html" import avatar_img, grade_badge, chevron, dd_ready %}
 {% set dd_branch = branch_context.current if branch_context is defined and branch_context else None %}
-{% block title %}{{ _('Dashboard') }} · {{ tenant.name }}{% endblock %}
-{% block header %}{{ _('Dashboard') }}{% endblock %}
+{% set me_name = current_person.full_name if current_person and current_person.full_name else (current_person.email if current_person else '') %}
+{% set role_labels = {'owner': _('Owner'), 'manager': _('Admin'), 'student': _('Student')} %}
+{% set can_finance = current_identity and (current_identity.is_owner or current_identity.can_view_finances) and not current_identity.previewing %}
+
+{% block title %}{{ _('Dashboard') }}{% endblock %}
 
 {% block content %}
-<div class="dd-grid dd-grid--3">
-  <section class="dd-card">
-    <header class="dd-card__header"><h2 class="dd-card__title">{{ _('Welcome') }}</h2></header>
-    <div class="dd-card__body">
-      <p>{{ _('Hello, %(name)s.', name=current_person.full_name) }}</p>
-      <p class="dd-muted">{{ current_person.email }}</p>
-    </div>
-  </section>
-
-  <section class="dd-card">
-    <header class="dd-card__header"><h2 class="dd-card__title">{{ _('Your dojo') }}</h2></header>
-    <div class="dd-card__body">
-      {% if dd_branch %}
-      <p class="dd-stat">{{ dd_branch.name }}</p>
-      {% if dd_branch.city or dd_branch.federation %}
-      <p class="dd-muted">{{ [dd_branch.city, dd_branch.federation] | select | join(' · ') }}</p>
-      {% endif %}
-      {% else %}
-      <p class="dd-muted">{{ _('No dojo yet. The owner adds dojos and members.') }}</p>
-      {% endif %}
-    </div>
-  </section>
-
-  <section class="dd-card">
-    <header class="dd-card__header"><h2 class="dd-card__title">{{ _('Members') }}</h2></header>
-    <div class="dd-card__body">
-      <p class="dd-stat">{{ stats.active_members | default(0) }}</p>
-      <p class="dd-muted">{{ _('Active members') }}</p>
-    </div>
-  </section>
+<div class="page-header" style="align-items:center;">
+  <div style="display:flex;align-items:center;gap:var(--dd-space-md);">
+    {% if dd_branch and dd_branch.logo_path %}
+      <div style="width:56px;height:56px;border-radius:50%;overflow:hidden;flex-shrink:0;background:var(--dd-surface);border:2px solid var(--dd-border);mix-blend-mode:normal;">
+        <img src="{{ dd_branch.logo_path }}"
+             alt="{{ dd_branch.name }}"
+             style="width:100%;height:100%;object-fit:cover;">
+      </div>
+    {% endif %}
+    <h1>{{ _('Hi') }}, {{ (me_name.split(' ') | first) if me_name else '' }}</h1>
+  </div>
+  {% if dd_is_staff %}
+    <span class="badge badge-black">{{ role_labels.get(dd_role, dd_role) }}</span>
+  {% endif %}
 </div>
 
-<section class="dd-card dd-section">
-  <header class="dd-card__header"><h2 class="dd-card__title">{{ _('Belts') }}</h2></header>
-  <div class="dd-card__body">
-    <p class="dd-muted">{{ _('Belt colours preview') }}</p>
-    <p class="dd-belts">
-      {% for belt, label in [('white', _('9 Kyu')), ('yellow', _('8 Kyu')), ('orange', _('7 Kyu')), ('green', _('6 Kyu')), ('blue', _('5 Kyu')), ('purple', _('4 Kyu')), ('brown', _('3 Kyu')), ('black', _('Shodan'))] %}
-      <span class="dd-belt dd-belt--{{ belt }}">{{ label }}</span>
+<div class="dash-grid">
+
+  {# ── LEFT: Profile + Grade + finance + Admin tools + Members ── #}
+  <div class="dash-widgets">
+
+    <div class="card card-vivid">
+      <div class="card-body dash-profile-body">
+        <div style="flex-shrink:0;border-radius:50%;overflow:hidden;border:3px solid rgba(255,255,255,.3);box-shadow:0 0 0 2px rgba(255,255,255,.1);width:96px;height:96px;">
+          {{ avatar_img(current_user_avatar, me_name, "avatar-lg") }}
+        </div>
+        <div style="min-width:0;">
+          <div style="font-weight:700; font-size:1.05rem; color:var(--dd-on-accent);">{{ me_name }}</div>
+          <div style="font-size:.8rem; color:rgba(255,255,255,.6); word-break:break-all; margin-top:2px;">{{ current_person.email if current_person else '' }}</div>
+          <div class="mt-sm">{{ grade_badge(dd_grade) }}</div>
+          {% if 'profile' in dd_ready %}
+          <div class="mt-sm">
+            <a href="/profile/edit" class="btn btn-sm" style="background:rgba(255,255,255,.15);color:var(--dd-on-accent);border:1px solid rgba(255,255,255,.25);border-radius:var(--dd-radius-md);">{{ _('Edit profile') }}</a>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    {% if dd_grade %}
+    {% set belt = dd_grade.belt %}
+    {% set fg = 'var(--dd-belt-' ~ belt ~ '-fg)' %}{% set ac = 'var(--dd-belt-' ~ belt ~ '-accent)' %}
+    <div class="grade-card" style="background:linear-gradient(135deg,var(--dd-belt-{{ belt }}) 0%, color-mix(in srgb,var(--dd-belt-{{ belt }}) 70%,black) 100%); color:{{ fg }};{% if dd_grade.is_dan %} border:2px solid var(--dd-dan-gold); box-shadow:0 0 0 1px rgba(201,162,39,.3);{% endif %}">
+      {% if dd_grade.is_dan %}{% for i in range(dd_grade.dan_num) %}<span style="position:absolute;right:{{ 6 + i * 10 }}px;top:0;bottom:0;width:4px;background:rgba(255,255,255,.75);border-radius:2px;pointer-events:none;"></span>{% endfor %}{% endif %}
+      <div style="font-size:.75rem; text-transform:uppercase; letter-spacing:.1em; color:{{ ac }}; opacity:.8;">{{ _('Current Grade') }}</div>
+      <div class="grade-label" style="color:{{ fg }};">{{ dd_grade.label }}</div>
+      {% if dd_grade.awarded_at %}
+        <div style="font-size:.875rem; color:{{ ac }};">🗓 {{ dd_grade.awarded_at }}</div>
+      {% endif %}
+      {% if dd_grade.awarded_by %}
+        <div style="font-size:.875rem; color:{{ ac }};">👤 {{ _('Awarded by') }}: {{ dd_grade.awarded_by }}</div>
+      {% endif %}
+      <div style="font-size:.8rem; color:{{ fg }}; opacity:.6; margin-top:4px;">{{ _('Pending validation') }}</div>
+    </div>
+    {% endif %}
+
+    {# ── Finance card — owner and finance staff only (figures arrive with 22.6) ── #}
+    {% if can_finance %}
+    <div class="card card-vivid collapsible-card" id="card-dojo-finances">
+      <div class="card-header collapse-header" data-dd-collapse="card-dojo-finances" role="button" tabindex="0" aria-expanded="true">
+        <h3>💰 {{ _('Dojo Finances') }}</h3>
+        <div style="display:flex;align-items:center;gap:var(--dd-space-sm);">
+          <span class="badge" style="background:rgba(255,255,255,.18);color:var(--dd-on-accent);">{{ role_labels.get(dd_role, dd_role) }}</span>
+          {{ chevron() }}
+        </div>
+      </div>
+      <div class="card-collapsible">
+      <div class="card-body">
+        <p style="font-size:.875rem; color:rgba(255,255,255,.6);">{{ _('No financial data this month yet.') }}</p>
+      </div>
+      </div>
+    </div>
+    {% endif %}
+
+    {# ── Admin tools: shown once at least one of its pages is ported ── #}
+    {% set admin_links = [
+      ('members', '/members', '👥 ' ~ _('Members')),
+      ('events', '/events/new', '📅 ' ~ _('New event')),
+      ('news', '/news/new', '📝 ' ~ _('New post')),
+    ] | selectattr(0, 'in', dd_ready) | list %}
+    {% if dd_is_staff and admin_links %}
+    <div class="card card-vivid-blue collapsible-card" id="card-admin-tools">
+      <div class="card-header collapse-header" data-dd-collapse="card-admin-tools" role="button" tabindex="0" aria-expanded="true">
+        <h3>{{ _('Admin tools') }}</h3>
+        {{ chevron() }}
+      </div>
+      <div class="card-collapsible">
+        <div class="card-body">
+          <div class="admin-tools">
+            {% for link in admin_links %}<a href="{{ link[1] }}" class="btn btn-secondary btn-sm">{{ link[2] }}</a>{% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    {# ── Belt distribution — staff only ── #}
+    {% if belt_distribution %}
+    {% set belt_total = belt_distribution | sum(attribute='count') %}
+    <div class="card collapsible-card" id="card-members" style="background:linear-gradient(135deg,var(--dd-ocean-1) 0%,var(--dd-ocean-2) 45%,var(--dd-ocean-3) 100%);border:1px solid rgba(255,255,255,.12)!important;">
+      <div class="card-header collapse-header" data-dd-collapse="card-members" role="button" tabindex="0" aria-expanded="true">
+        <h3>{{ _('Members') }}</h3>
+        <div style="display:flex;align-items:center;gap:var(--dd-space-sm);">
+          <span class="badge badge-gray">{{ belt_total }} {{ _('total') }}</span>
+          {{ chevron() }}
+        </div>
+      </div>
+      <div class="card-collapsible">
+      {% if belt_total %}
+      <div class="card-body" style="padding-bottom:var(--dd-space-sm);">
+        {# Donut chart #}
+        <div style="display:flex; align-items:center; gap:var(--dd-space-lg); flex-wrap:wrap; margin-bottom:var(--dd-space-md);">
+          <div style="position:relative; width:110px; height:110px; flex-shrink:0;">
+            <svg viewBox="0 0 36 36" width="110" height="110" style="transform:rotate(-90deg);" aria-hidden="true">
+              {% set ns = namespace(offset=0) %}
+              {% for row in belt_distribution %}
+                {% if row.count > 0 %}
+                {% set pct = (row.count / belt_total * 100)|round(2) %}
+                <circle class="belt-donut-arc"
+                  cx="18" cy="18" r="15.9155"
+                  fill="none"
+                  stroke="var(--dd-belt-{{ row.belt }})"
+                  stroke-width="3.5"
+                  stroke-dasharray="0 100"
+                  stroke-dashoffset="{{ 100 - ns.offset }}"
+                  data-pct="{{ pct }}"
+                  style="transition:stroke-dasharray 1.1s cubic-bezier(.4,0,.2,1) {{ loop.index0 * 80 }}ms;">
+                </circle>
+                {% set ns.offset = ns.offset + pct %}
+                {% endif %}
+              {% endfor %}
+            </svg>
+            <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+              <div style="font-family:'Outfit',sans-serif;font-size:1.4rem;font-weight:800;line-height:1;color:var(--dd-on-accent);">{{ belt_total }}</div>
+              <div style="font-size:.62rem;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,255,255,.55);">{{ _('total') }}</div>
+            </div>
+          </div>
+          {# Legend #}
+          <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:5px;">
+            {% for row in belt_distribution %}
+            {% if row.count > 0 %}
+            <div style="display:flex; align-items:center; gap:6px; font-size:.8rem;">
+              <span style="width:10px;height:10px;border-radius:2px;flex-shrink:0;background:var(--dd-belt-{{ row.belt }});{% if row.belt == 'white' %}border:1px solid rgba(255,255,255,.4);{% endif %}"></span>
+              <span style="flex:1;color:rgba(255,255,255,.75);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ row.label or _('No grade') }}</span>
+              <strong style="color:var(--dd-on-accent);flex-shrink:0;">{{ row.count }}</strong>
+            </div>
+            {% endif %}
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+      {% endif %}
+      {# Grade rows (link to the filtered members list once that page is ported) #}
+      {% for row in belt_distribution %}
+      {% if 'members' in dd_ready %}<a href="/members?grade={{ row.code }}" class="belt-row" style="border-top:1px solid rgba(255,255,255,.1);">{% else %}<div class="belt-row" style="border-top:1px solid rgba(255,255,255,.1);">{% endif %}
+        <span class="belt-dot" style="background:var(--dd-belt-{{ row.belt }});{% if row.belt == 'white' %}border-color:rgba(255,255,255,.4);{% endif %}"></span>
+        <span class="belt-row-label" style="color:rgba(255,255,255,.8);">{{ row.label or _('No grade') }}</span>
+        <span class="belt-row-count" style="color:var(--dd-on-accent);">{{ row.count }}</span>
+      {% if 'members' in dd_ready %}</a>{% else %}</div>{% endif %}
       {% endfor %}
-    </p>
+      </div>{# end card-collapsible #}
+    </div>
+    {% endif %}
+
   </div>
-</section>
+
+  {# ── RIGHT: Passport + Events + News ── #}
+  <div class="dash-widgets">
+
+    {# Past Events / federation passport (22.5); the federation name comes from the dojo record #}
+    <div class="card collapsible-card" id="card-passport">
+      <div class="card-header collapse-header" data-dd-collapse="card-passport" role="button" tabindex="0" aria-expanded="true">
+        <h2>{% if dd_branch and dd_branch.federation %}🥋 {{ dd_branch.federation }} {{ _('Passport') }}{% else %}📅 {{ _('Past Events') }}{% endif %}</h2>
+        {{ chevron() }}
+      </div>
+      <div class="card-collapsible">
+        <div class="card-body"><p class="text-muted">{{ _('No events recorded yet.') }}</p></div>
+      </div>
+    </div>
+
+    {# Upcoming events with RSVP (22.5) #}
+    <div class="card collapsible-card" id="card-events">
+      <div class="card-header collapse-header" data-dd-collapse="card-events" role="button" tabindex="0" aria-expanded="true">
+        <h2>📅 {{ _('Upcoming Events') }}</h2>
+        <div style="display:flex; align-items:center; gap:var(--dd-space-sm);">
+          {% if dd_is_staff and 'events' in dd_ready %}
+            <a href="/events/new" class="btn btn-primary btn-sm" data-dd-stop>+ {{ _('Add') }}</a>
+          {% endif %}
+          {{ chevron() }}
+        </div>
+      </div>
+      <div class="card-collapsible">
+        <div class="card-body"><p class="text-muted">{{ _('No upcoming events.') }}</p></div>
+      </div>
+    </div>
+
+    {# News (22.4) #}
+    <div class="card collapsible-card" id="card-news">
+      <div class="card-header collapse-header" data-dd-collapse="card-news" role="button" tabindex="0" aria-expanded="true">
+        <h2>📰 {{ _('News') }}</h2>
+        <div style="display:flex; align-items:center; gap:var(--dd-space-sm);">
+          {% if dd_is_staff and 'news' in dd_ready %}
+            <a href="/news/new" class="btn btn-primary btn-sm" data-dd-stop>+ {{ _('Add') }}</a>
+          {% endif %}
+          {{ chevron() }}
+        </div>
+      </div>
+      <div class="card-collapsible">
+        <div class="card-body"><p class="text-muted">{{ _('No news yet.') }}</p></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dojodesk-dashboard.js') }}"></script>
 {% endblock %}
