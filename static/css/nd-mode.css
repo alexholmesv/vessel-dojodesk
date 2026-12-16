@@ -10,7 +10,7 @@
 .nd-nav { display: none; }
 [data-mode="nd"] .nd-nav {
   display: flex; flex-wrap: wrap; gap: var(--dd-space-sm);
-  padding: var(--dd-space-sm) 0; border-bottom: 1px solid var(--dd-border);
+  padding-top: var(--dd-space-sm); padding-bottom: var(--dd-space-sm); border-bottom: 1px solid var(--dd-border);
 }
 [data-mode="nd"] .nd-nav a {
   display: inline-flex; align-items: center; min-height: var(--dd-tap-min); padding: 0 var(--dd-space-md);
