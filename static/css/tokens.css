@@ -1,115 +1,208 @@
 /* ═════════════════════════════════════════════════════════════
    DOJODESK DESIGN TOKENS
    ═════════════════════════════════════════════════════════════
-   CSS custom properties extracted from DojoDesk Design Language.
-   Dark zen theme with martial arts belt system colors.
-   This file defines all design tokens: colors, typography, radii, spacing.
-   No component rules — only :root variables.
+   Single --dd-* namespace (vessel marker, like --by-* for BigYes and
+   --im-* for ImprovazApp). Only custom properties live here: no
+   component rules. Swapping this one file reskins the whole vessel.
+
+   Source: the old standalone DojoDesk app (github.com/alexholmesv/
+   dojodesk, app/templates/shared/base.html, v0.21/v0.22): dark "zen"
+   ground, indigo-to-purple actions, dojo red + dan gold accents,
+   Bebas Neue display type, bottom pill nav. Ported 2026-12-16
+   (MASTER_PLAN 22.0.4). Hex values that the old app wrote inline in
+   components (topbar, pill nav, drawer, flash colours, belt colours in
+   Python) are tokens here so templates never hold a hex value.
+
+   [data-mode="nd"] at the end: calmer variant for ND mode (no glow,
+   no gradients, no watermark, bigger text and targets).
    ═════════════════════════════════════════════════════════════ */
 
 :root {
   /* ─────────────────────────────────────────────────────────
-     Dark zen palette — surface & text
+     Surface — dark ground, darkest first
      ───────────────────────────────────────────────────────── */
-  --bg:            #0f0f11;    /* dark page background */
-  --surface:       #1a1a1c;    /* surface cards */
-  --gray-50:       #212123;    /* dark surface deep */
-  --gray-100:      #242426;    /* dark surface deeper */
-  --gray-200:      rgba(255,255,255,.10);
-  --gray-400:      #82828a;
-  --gray-500:      #82828a;
-  --gray-600:      #b4b4b8;
-  --gray-700:      #c8c8cc;
-  --gray-800:      #e8e8ea;    /* light text */
-  --text:          #e8e8ea;    /* primary text */
-  --text-muted:    #82828a;    /* muted text */
-  --border:        rgba(255,255,255,.07);
+  --dd-surface-0:   #0a0a0b;  /* topbar strip */
+  --dd-surface-100: #0f0f11;  /* page background */
+  --dd-surface-200: #1a1a1c;  /* cards, panels, inputs */
+  --dd-surface-300: #212123;  /* raised: table head, hover rows */
+  --dd-surface-400: #242426;  /* pressed / selected rows */
+  --dd-surface-glass: rgba(26,26,28,.95);   /* sticky dojo banner */
+  --dd-surface-tint:  rgba(255,255,255,.04); /* filter inputs, subtle fills */
+  --dd-surface-tint-2: rgba(255,255,255,.07); /* neutral badge, secondary fill */
 
   /* ─────────────────────────────────────────────────────────
-     Primary action palette — indigo/purple gradient
+     Ink — text, lightest first
      ───────────────────────────────────────────────────────── */
-  --indigo:        #4f6ef8;
-  --indigo-dark:   #3b5bdb;
-  --indigo-light:  rgba(79,110,248,.15);
-  --purple:        #8b5cf6;
-  --purple-dark:   #7048e8;
-  --primary:       #4f6ef8;   /* indigo primary */
-  --primary-dark:  #3b5bdb;
-  --primary-light: rgba(79,110,248,.15);
+  --dd-ink-900: #e8e8ea;  /* primary text, headings */
+  --dd-ink-700: #c8c8cc;  /* body text on cards */
+  --dd-ink-500: #b4b4b8;  /* secondary text, meta lines */
+  --dd-ink-300: #a1a1aa;  /* captions, pill nav labels (6.8:1 on surface-200) */
+  --dd-ink-on-accent: #ffffff;  /* text on indigo/purple/red fills */
+  --dd-ink-on-gold:   #1a1a1a;  /* text on gold fills */
 
   /* ─────────────────────────────────────────────────────────
-     Accent colors
+     Lines
      ───────────────────────────────────────────────────────── */
-  --red:           #c41e3a;    /* martial arts red */
-  --red-dark:      #a81a30;
-  --red-light:     rgba(196,30,58,.15);
-  --gold:          #d4a574;    /* dan rank gold */
-  --gold-light:    rgba(212,165,116,.12);
-  --gold-dark:     #a07848;
-  --green:         #27ae60;    /* achievement green */
-  --green-light:   rgba(39,174,96,.12);
+  --dd-line:        rgba(255,255,255,.07);  /* card borders, row dividers */
+  --dd-line-strong: rgba(255,255,255,.11);  /* secondary button border */
+  --dd-line-accent: rgba(99,102,241,.25);   /* card header underline */
+  --dd-line-drawer: rgba(88,28,135,.4);     /* drawer + pill nav border */
 
   /* ─────────────────────────────────────────────────────────
-     Belt System — martial arts rank progression colors
+     Action — indigo → purple
      ───────────────────────────────────────────────────────── */
-  --belt-white:    #f9fafb;    /* white belt — beginner */
-  --belt-yellow:   #fef9c3;    /* yellow belt — early progress */
-  --belt-orange:   #ffedd5;    /* orange belt — intermediate progress */
-  --belt-green:    #dcfce7;    /* green belt — intermediate level */
-  --belt-blue:     #dbeafe;    /* blue belt — advanced level */
-  --belt-purple:   #f3e8ff;    /* purple belt — pre-expert */
-  --belt-brown:    #fef3c7;    /* brown belt — advanced, near master */
-  --belt-red:      #fee2e2;    /* red belt — high level */
-  --belt-black:    #1f2937;    /* black belt — master level */
+  --dd-indigo:       #4f6ef8;
+  --dd-indigo-deep:  #3b5bdb;
+  --dd-indigo-soft:  rgba(79,110,248,.15);
+  --dd-purple:       #8b5cf6;
+  --dd-purple-deep:  #7048e8;
+  --dd-link:         #7b93fa;  /* links on dark (old #4f6ef8 was 4.5:1; this is 6.7:1 on surface-100) */
+  --dd-link-hover:   #a78bfa;
+  --dd-focus:        #a78bfa;  /* focus ring */
 
   /* ─────────────────────────────────────────────────────────
-     Finance visualization colors
+     Accent — dojo red, dan gold
      ───────────────────────────────────────────────────────── */
-  --finance-income:   #6ee7b7;  /* teal for positive/income */
-  --finance-expense:  #fca5a5;  /* pink for negative/expense */
-  --finance-income-dark: #34d399;
+  --dd-red:        #c41e3a;
+  --dd-red-deep:   #a81a30;
+  --dd-red-soft:   rgba(196,30,58,.15);
+  --dd-red-line:   rgba(196,30,58,.28);
+  --dd-red-glow:   rgba(196,30,58,.6);   /* brand kanji text-shadow */
+  --dd-gold:       #d4a574;
+  --dd-gold-deep:  #a07848;
+  --dd-gold-soft:  rgba(212,165,116,.12);
+
+  /* ─────────────────────────────────────────────────────────
+     Status — flash messages, badges (text colours lifted for dark ground)
+     ───────────────────────────────────────────────────────── */
+  --dd-success:      #27ae60;
+  --dd-success-ink:  #4ade80;
+  --dd-success-soft: rgba(39,174,96,.12);
+  --dd-success-line: rgba(39,174,96,.3);
+  --dd-danger:       var(--dd-red);
+  --dd-danger-ink:   #f87171;
+  --dd-danger-soft:  rgba(196,30,58,.12);
+  --dd-warning:      var(--dd-gold);
+  --dd-warning-ink:  var(--dd-gold);
+  --dd-warning-soft: rgba(212,165,116,.12);
+  --dd-info:         #4a9e9e;
+  --dd-info-ink:     #5eead4;
+  --dd-info-soft:    rgba(74,158,158,.12);
+
+  /* ─────────────────────────────────────────────────────────
+     Finance — Wealth Tapestry charts
+     ───────────────────────────────────────────────────────── */
+  --dd-manifestation: #6ee7b7;  /* income */
+  --dd-sacrifice:     #fca5a5;  /* expense */
+
+  /* ─────────────────────────────────────────────────────────
+     Belts — solid belt colours (old app's BELT_COLORS). The kyu/dan
+     rank list in the vessel Runes (config.json, 22.0.5) names one of
+     these per grade: 9 kyu white … 1 kyu brown, every dan black.
+     -fg = text on the belt, -accent = labels/dates on a grade card.
+     Every -fg and -accent pair checked at 4.5:1 or better (2026-12-16).
+     ───────────────────────────────────────────────────────── */
+  --dd-belt-none:   #6b7280;  --dd-belt-none-fg:   #ffffff;  --dd-belt-none-accent:   #ffffff;
+  --dd-belt-white:  #f0f0f0;  --dd-belt-white-fg:  #1a1a1a;  --dd-belt-white-accent:  #374151;
+  --dd-belt-yellow: #f5d000;  --dd-belt-yellow-fg: #1a1a1a;  --dd-belt-yellow-accent: #4b3d00;
+  --dd-belt-orange: #f97316;  --dd-belt-orange-fg: #1a1a1a;  --dd-belt-orange-accent: #4a1d00;
+  --dd-belt-green:  #16a34a;  --dd-belt-green-fg:  #1a1a1a;  --dd-belt-green-accent:  #04170b;
+  --dd-belt-blue:   #2563eb;  --dd-belt-blue-fg:   #ffffff;  --dd-belt-blue-accent:   rgba(255,255,255,.85);
+  --dd-belt-purple: #7c3aed;  --dd-belt-purple-fg: #ffffff;  --dd-belt-purple-accent: rgba(255,255,255,.85);
+  --dd-belt-brown:  #78350f;  --dd-belt-brown-fg:  #ffffff;  --dd-belt-brown-accent:  rgba(255,255,255,.85);
+  --dd-belt-black:  #111111;  --dd-belt-black-fg:  #ffffff;  --dd-belt-black-accent:  var(--dd-gold);
+  --dd-belt-edge:   rgba(255,255,255,.15);  /* outline so white/black belts show on the dark ground */
 
   /* ─────────────────────────────────────────────────────────
      Gradients
      ───────────────────────────────────────────────────────── */
-  --grad-primary:  linear-gradient(135deg, #4f6ef8 0%, #8b5cf6 100%);
-  --grad-vivid:    linear-gradient(135deg, #3b5bdb 0%, #7048e8 55%, #9c36b5 100%);
-  --grad-header:   linear-gradient(135deg, rgba(79,110,248,.13) 0%, rgba(139,92,246,.09) 100%);
-  --grad-dark:     linear-gradient(90deg,#120a1c 0%,#08050e 50%,#030206 100%);
-  --grad-pill:     linear-gradient(90deg,#6366f1 0%,#a855f7 100%);
+  --dd-grad-primary: linear-gradient(135deg, var(--dd-indigo-deep) 0%, var(--dd-purple-deep) 100%);  /* white text 5.5:1+ (old #4f6ef8→#8b5cf6 was 4.2) */
+  --dd-grad-vivid:   linear-gradient(135deg, var(--dd-indigo-deep) 0%, var(--dd-purple-deep) 55%, #9c36b5 100%);
+  --dd-grad-header:  linear-gradient(135deg, rgba(79,110,248,.13) 0%, rgba(139,92,246,.09) 100%);
+  --dd-grad-topline: linear-gradient(90deg, var(--dd-indigo), var(--dd-purple));  /* 3px topbar underline */
+  --dd-grad-night:   linear-gradient(90deg, #120a1c 0%, #08050e 50%, #030206 100%);  /* pill nav */
+  --dd-grad-drawer:  linear-gradient(180deg, #120a1c 0%, #08050e 100%);
+  --dd-grad-bubble:  linear-gradient(90deg, #6366f1 0%, #a855f7 100%);  /* active pill */
+  --dd-grad-grade:   linear-gradient(135deg, #1a1a1a 0%, #2a2a2a 100%);  /* grade card fallback */
+  --dd-ambient:      radial-gradient(circle at 15% 15%, rgba(196,30,58,.06) 0%, transparent 50%),
+                     radial-gradient(circle at 85% 85%, rgba(212,165,116,.04) 0%, transparent 50%);
+  --dd-watermark:    rgba(255,255,255,.018);  /* kanji watermark colour */
 
   /* ─────────────────────────────────────────────────────────
-     Type ramp
+     Type
      ───────────────────────────────────────────────────────── */
-  --f-display: 'Bebas Neue', sans-serif;
-  --f-body:    'Inter', system-ui, sans-serif;
-  --f-mono:    'Menlo', 'Monaco', 'Courier New', monospace;
+  --dd-f-display: 'Bebas Neue', 'Oswald', sans-serif;  /* headings, brand, counts */
+  --dd-f-body:    'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --dd-f-kanji:   'Noto Serif JP', serif;              /* brand kanji, watermark */
+  --dd-f-mono:    'JetBrains Mono', Menlo, Monaco, monospace;
+
+  --dd-fs-xs:   .75rem;   /* badges */
+  --dd-fs-sm:   .85rem;   /* meta, captions */
+  --dd-fs-base: 1rem;     /* body (16px: no iOS zoom on inputs) */
+  --dd-fs-lg:   1.15rem;
+  --dd-fs-xl:   clamp(1.5rem, 3vw, 2.2rem);  /* section title */
+  --dd-fs-brand: 1.55rem;
+  --dd-fs-watermark: 180px;
+  --dd-fs-watermark-sm: 110px;
+
+  --dd-tracking-display: .08em;
+  --dd-tracking-brand:   .14em;
+  --dd-tracking-label:   .06em;  /* pill nav, uppercase labels */
 
   /* ─────────────────────────────────────────────────────────
-     Radii
+     Space (4px base) and size
      ───────────────────────────────────────────────────────── */
-  --radius-sm:  8px;
-  --radius-md:  14px;
-  --radius-lg:  20px;
+  --dd-s-1: 4px;
+  --dd-s-2: 8px;
+  --dd-s-3: 12px;
+  --dd-s-4: 16px;
+  --dd-s-5: 24px;
+  --dd-s-6: 32px;
+  --dd-s-7: 48px;
+
+  --dd-container: 1100px;
+  --dd-topbar-h:  60px;
+  --dd-tap-min:   44px;
+  --dd-pill-bottom: 24px;  /* pill nav distance from the bottom edge */
 
   /* ─────────────────────────────────────────────────────────
-     Spacing scale
+     Shape, depth, motion
      ───────────────────────────────────────────────────────── */
-  --space-xs: 4px;
-  --space-sm: 8px;
-  --space-md: 16px;
-  --space-lg: 24px;
-  --space-xl: 32px;
+  --dd-r-sm:   8px;   /* inputs, flash */
+  --dd-r-md:   14px;  /* cards */
+  --dd-r-lg:   20px;  /* grade card */
+  --dd-r-drawer: 16px;
+  --dd-r-pill: 999px; /* buttons, badges, pill nav */
 
-  /* ─────────────────────────────────────────────────────────
-     Shadows
-     ───────────────────────────────────────────────────────── */
-  --shadow-sm:       0 2px 8px rgba(0,0,0,.35);
-  --shadow-md:       0 8px 24px rgba(0,0,0,.45);
-  --shadow-indigo:   0 6px 20px rgba(79,110,248,.3);
+  --dd-shadow-sm:     0 2px 8px rgba(0,0,0,.35);
+  --dd-shadow-md:     0 8px 24px rgba(0,0,0,.45);
+  --dd-shadow-drawer: 0 10px 40px rgba(0,0,0,.7);
+  --dd-shadow-action: 0 6px 20px rgba(79,110,248,.3);
+  --dd-shadow-dan:    0 0 18px rgba(212,165,116,.35);  /* glow on a dan grade card */
 
-  /* ─────────────────────────────────────────────────────────
-     Touch target & utilities
-     ───────────────────────────────────────────────────────── */
-  --tap-min: 44px;
+  --dd-ease:     ease;
+  --dd-t-fast:   .2s;
+  --dd-t-base:   .25s;
+  --dd-t-enter:  .45s;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   ND mode — same palette, calmer surface (set on <html> or <body>)
+   ───────────────────────────────────────────────────────────── */
+[data-mode="nd"] {
+  --dd-ink-300: var(--dd-ink-500);     /* no faint text */
+  --dd-line: rgba(255,255,255,.14);    /* clearer edges */
+  --dd-grad-primary: var(--dd-indigo-deep);  /* flat buttons */
+  --dd-grad-header: none;
+  --dd-ambient: none;
+  --dd-watermark: transparent;
+  --dd-red-glow: transparent;
+  --dd-shadow-action: none;
+  --dd-shadow-dan: none;
+  --dd-fs-base: 1.0625rem;  /* 17px */
+  --dd-fs-sm:   .95rem;
+  --dd-tap-min: 52px;
+  --dd-t-fast:  0s;
+  --dd-t-base:  0s;
+  --dd-t-enter: 0s;
 }
