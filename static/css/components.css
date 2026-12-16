@@ -1,0 +1,202 @@
+/* ═════════════════════════════════════════════════════════════
+   DOJODESK COMPONENTS — topbar, nav, drawer, dojo banner, cards,
+   buttons, flash, badges, belts, forms. Tokens only (--dd-*).
+   See DOJODESK_DESIGN.md. Phase 22.2 (2026-12-16).
+   ═════════════════════════════════════════════════════════════ */
+
+/* ── Topbar ─────────────────────────────────────────────────── */
+.dd-topbar {
+  position: sticky; top: 0; z-index: 200;
+  background: var(--dd-surface-0);
+  border-bottom: 3px solid transparent;
+  border-image: var(--dd-grad-topline) 1;
+}
+.dd-topbar__inner {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: var(--dd-s-4); height: var(--dd-topbar-h);
+}
+.dd-brand {
+  display: flex; align-items: center; gap: var(--dd-s-2); flex-shrink: 0;
+  font-family: var(--dd-f-display); font-size: var(--dd-fs-brand);
+  letter-spacing: var(--dd-tracking-brand); color: var(--dd-ink-900); white-space: nowrap;
+}
+.dd-brand:hover { color: var(--dd-ink-900); text-decoration: none; }
+.dd-brand__kanji {
+  font-family: var(--dd-f-kanji); font-weight: 600; color: var(--dd-red);
+  text-shadow: 0 0 14px var(--dd-red-glow); line-height: 1;
+}
+.dd-brand__accent { color: var(--dd-red); }
+.dd-topbar__utils { display: none; align-items: center; gap: var(--dd-s-2); }
+
+/* ── Icon / menu button ─────────────────────────────────────── */
+.dd-iconbtn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: var(--dd-tap-min); min-height: var(--dd-tap-min);
+  background: var(--dd-surface-tint); color: var(--dd-ink-900);
+  border: 1px solid var(--dd-line-strong); border-radius: var(--dd-r-pill); cursor: pointer;
+}
+.dd-iconbtn:hover { background: var(--dd-surface-tint-2); }
+
+/* ── Buttons ────────────────────────────────────────────────── */
+.dd-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--dd-s-2);
+  min-height: var(--dd-tap-min); padding: 10px 22px;
+  border: 1px solid transparent; border-radius: var(--dd-r-pill);
+  font: 600 var(--dd-fs-sm) var(--dd-f-body); letter-spacing: .02em;
+  cursor: pointer; text-decoration: none;
+  transition: transform var(--dd-t-fast) var(--dd-ease), box-shadow var(--dd-t-fast) var(--dd-ease);
+}
+.dd-btn:hover { text-decoration: none; transform: translateY(-1px); }
+.dd-btn--primary { background: var(--dd-grad-primary); color: var(--dd-ink-on-accent); box-shadow: var(--dd-shadow-action); }
+.dd-btn--primary:hover { color: var(--dd-ink-on-accent); }
+.dd-btn--secondary { background: var(--dd-surface-tint-2); color: var(--dd-ink-900); border-color: var(--dd-line-strong); }
+.dd-btn--danger { background: var(--dd-red-soft); color: var(--dd-danger-ink); border-color: var(--dd-red-line); }
+.dd-btn--gold { background: var(--dd-gold); color: var(--dd-ink-on-gold); }
+.dd-btn--success { background: var(--dd-success-soft); color: var(--dd-success-ink); border-color: var(--dd-success-line); }
+.dd-btn--sm { min-height: 34px; padding: 7px 16px; font-size: var(--dd-fs-xs); }
+.dd-btn--block { width: 100%; }
+
+/* ── Bottom pill nav (tablet / desktop) ─────────────────────── */
+.dd-pill {
+  display: none; position: fixed; left: 50%; bottom: var(--dd-pill-bottom); z-index: 220;
+  transform: translateX(-50%); max-width: calc(100vw - 2 * var(--dd-s-4));
+  background: var(--dd-grad-night); border: 1px solid var(--dd-line-drawer);
+  border-radius: var(--dd-r-pill); box-shadow: var(--dd-shadow-drawer); padding: 6px;
+}
+.dd-pill__track { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+.dd-pill__link {
+  display: flex; align-items: center; min-height: 40px; padding: 0 18px;
+  border-radius: var(--dd-r-pill); white-space: nowrap;
+  color: var(--dd-ink-300); font: 700 var(--dd-fs-xs) var(--dd-f-body);
+  text-transform: uppercase; letter-spacing: var(--dd-tracking-label);
+}
+.dd-pill__link:hover { color: var(--dd-ink-900); text-decoration: none; }
+.dd-pill__link[aria-current="page"] { background: var(--dd-grad-bubble); color: var(--dd-ink-on-accent); }
+
+/* ── Mobile drawer (dropdown card) ──────────────────────────── */
+.dd-drawer { position: fixed; inset: 0; z-index: 300; display: none; }
+.dd-drawer.is-open { display: block; }
+.dd-drawer__backdrop { position: absolute; inset: 0; background: rgba(0, 0, 0, .55); }
+.dd-drawer__panel {
+  position: absolute; top: calc(var(--dd-topbar-h) + 3px); left: var(--dd-s-4); right: var(--dd-s-4);
+  max-height: calc(100vh - var(--dd-topbar-h) - var(--dd-s-5)); overflow-y: auto;
+  background: var(--dd-grad-drawer); border: 1px solid var(--dd-line-drawer);
+  border-radius: var(--dd-r-drawer); box-shadow: var(--dd-shadow-drawer);
+  animation: dd-drop var(--dd-t-base) var(--dd-ease) both;
+}
+.dd-drawer__nav { display: flex; flex-direction: column; gap: 4px; padding: var(--dd-s-4) var(--dd-s-4) var(--dd-s-2); }
+.dd-drawer__link {
+  display: flex; align-items: center; gap: var(--dd-s-3); min-height: var(--dd-tap-min);
+  padding: 0 var(--dd-s-4); border-radius: 10px; color: var(--dd-ink-700); font-weight: 600;
+}
+.dd-drawer__link:hover { background: var(--dd-indigo-soft); color: var(--dd-ink-900); text-decoration: none; }
+.dd-drawer__link[aria-current="page"] { background: var(--dd-indigo-soft); color: var(--dd-ink-900); }
+.dd-drawer__link[aria-current="page"]::before {
+  content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--dd-grad-bubble);
+}
+.dd-drawer__utils {
+  display: flex; flex-direction: column; gap: var(--dd-s-2);
+  padding: var(--dd-s-2) var(--dd-s-4) var(--dd-s-4); border-top: 1px solid var(--dd-line);
+}
+@keyframes dd-drop { from { opacity: 0; transform: translateY(-10px) scale(.97); } to { opacity: 1; transform: none; } }
+
+/* ── Language pills + settings rows ─────────────────────────── */
+.dd-langs { display: flex; flex-wrap: wrap; gap: var(--dd-s-1); }
+.dd-lang {
+  display: inline-flex; align-items: center; min-height: 34px; padding: 0 12px;
+  border: 1px solid var(--dd-line-strong); border-radius: var(--dd-r-pill);
+  color: var(--dd-ink-500); font-size: var(--dd-fs-xs); font-weight: 700;
+}
+.dd-lang:hover { text-decoration: none; color: var(--dd-ink-900); }
+.dd-lang[aria-current="true"] { background: var(--dd-indigo-soft); border-color: var(--dd-indigo); color: var(--dd-ink-900); }
+.dd-row { display: flex; align-items: center; justify-content: space-between; gap: var(--dd-s-3); min-height: var(--dd-tap-min); }
+.dd-row__label { color: var(--dd-ink-500); font-size: var(--dd-fs-sm); }
+
+/* ── Switch (ND mode) ───────────────────────────────────────── */
+.dd-switch {
+  position: relative; width: 44px; height: 26px; flex-shrink: 0; cursor: pointer;
+  background: var(--dd-surface-300); border: 1px solid var(--dd-line-strong); border-radius: var(--dd-r-pill);
+}
+.dd-switch::after {
+  content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px;
+  border-radius: 50%; background: var(--dd-ink-500); transition: left var(--dd-t-fast) var(--dd-ease);
+}
+.dd-switch[aria-checked="true"] { background: var(--dd-indigo-deep); }
+.dd-switch[aria-checked="true"]::after { left: 21px; background: var(--dd-ink-on-accent); }
+
+/* ── Dojo banner + switcher ─────────────────────────────────── */
+.dd-dojo-banner { position: relative; z-index: 150; background: var(--dd-surface-glass); border-bottom: 1px solid var(--dd-line); }
+.dd-dojo-banner__inner { display: flex; align-items: center; gap: var(--dd-s-3); min-height: 48px; flex-wrap: wrap; }
+.dd-dojo-banner__label { color: var(--dd-ink-500); font-size: var(--dd-fs-sm); }
+.dd-dojo-banner__name { font-family: var(--dd-f-display); font-size: var(--dd-fs-lg); letter-spacing: var(--dd-tracking-display); }
+.dd-select {
+  min-height: var(--dd-tap-min); padding: 0 var(--dd-s-3); max-width: 100%;
+  background: var(--dd-surface-200); color: var(--dd-ink-900);
+  border: 1px solid var(--dd-line-strong); border-radius: var(--dd-r-sm); font: inherit;
+}
+
+/* ── Section title ──────────────────────────────────────────── */
+.dd-title {
+  font-family: var(--dd-f-display); font-size: var(--dd-fs-xl); font-weight: 400;
+  letter-spacing: var(--dd-tracking-display); line-height: 1.1;
+  border-left: 4px solid var(--dd-indigo); padding-left: 14px;
+}
+.dd-subtitle { color: var(--dd-ink-500); font-size: var(--dd-fs-sm); margin-top: var(--dd-s-1); }
+
+/* ── Card ───────────────────────────────────────────────────── */
+.dd-card {
+  background: var(--dd-surface-200); border: 1px solid var(--dd-line);
+  border-radius: var(--dd-r-md); box-shadow: var(--dd-shadow-sm); overflow: hidden;
+}
+.dd-card__header {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--dd-s-2);
+  padding: 14px var(--dd-s-4); background: var(--dd-grad-header); border-bottom: 1px solid var(--dd-line-accent);
+}
+.dd-card__title { font-family: var(--dd-f-display); font-size: var(--dd-fs-lg); font-weight: 400; letter-spacing: var(--dd-tracking-display); }
+.dd-card__body { padding: var(--dd-s-4); }
+.dd-stat { font-family: var(--dd-f-display); font-size: 2.4rem; line-height: 1; letter-spacing: .04em; }
+.dd-muted { color: var(--dd-ink-500); font-size: var(--dd-fs-sm); }
+
+/* ── Flash ──────────────────────────────────────────────────── */
+.dd-flashes { list-style: none; margin-bottom: var(--dd-s-4); }
+.dd-flash {
+  display: flex; gap: var(--dd-s-2); margin-bottom: var(--dd-s-2); padding: 12px var(--dd-s-4);
+  border-radius: var(--dd-r-sm); border-left: 4px solid var(--dd-info);
+  background: var(--dd-info-soft); color: var(--dd-info-ink); font-size: var(--dd-fs-sm); font-weight: 500;
+}
+.dd-flash--success { border-color: var(--dd-success); background: var(--dd-success-soft); color: var(--dd-success-ink); }
+.dd-flash--error, .dd-flash--danger { border-color: var(--dd-danger); background: var(--dd-danger-soft); color: var(--dd-danger-ink); }
+.dd-flash--warning { border-color: var(--dd-warning); background: var(--dd-warning-soft); color: var(--dd-warning-ink); }
+
+/* ── Badges + belts ─────────────────────────────────────────── */
+.dd-badge {
+  display: inline-flex; align-items: center; padding: 3px 10px; border-radius: var(--dd-r-pill);
+  font-size: var(--dd-fs-xs); font-weight: 700; letter-spacing: .03em; white-space: nowrap;
+  background: var(--dd-surface-tint-2); color: var(--dd-ink-500);
+}
+.dd-badge--red { background: var(--dd-red-soft); color: var(--dd-danger-ink); }
+.dd-badge--gold { background: var(--dd-gold-soft); color: var(--dd-gold); }
+.dd-badge--green { background: var(--dd-success-soft); color: var(--dd-success-ink); }
+.dd-belt {
+  --belt: var(--dd-belt-none); --belt-fg: var(--dd-belt-none-fg);
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: var(--dd-r-pill);
+  background: var(--belt); color: var(--belt-fg); border: 1px solid var(--dd-belt-edge);
+  font-size: var(--dd-fs-xs); font-weight: 700;
+}
+.dd-belts { display: flex; flex-wrap: wrap; gap: var(--dd-s-2); margin-top: var(--dd-s-2); }
+.dd-belt-dot { width: 14px; height: 14px; border-radius: 3px; flex-shrink: 0; background: var(--belt, var(--dd-belt-none)); border: 1px solid var(--dd-belt-edge); }
+.dd-belt--white  { --belt: var(--dd-belt-white);  --belt-fg: var(--dd-belt-white-fg); }
+.dd-belt--yellow { --belt: var(--dd-belt-yellow); --belt-fg: var(--dd-belt-yellow-fg); }
+.dd-belt--orange { --belt: var(--dd-belt-orange); --belt-fg: var(--dd-belt-orange-fg); }
+.dd-belt--green  { --belt: var(--dd-belt-green);  --belt-fg: var(--dd-belt-green-fg); }
+.dd-belt--blue   { --belt: var(--dd-belt-blue);   --belt-fg: var(--dd-belt-blue-fg); }
+.dd-belt--purple { --belt: var(--dd-belt-purple); --belt-fg: var(--dd-belt-purple-fg); }
+.dd-belt--brown  { --belt: var(--dd-belt-brown);  --belt-fg: var(--dd-belt-brown-fg); }
+.dd-belt--black  { --belt: var(--dd-belt-black);  --belt-fg: var(--dd-belt-black-fg); }
+
+/* ── Breakpoint: tablet / desktop chrome ────────────────────── */
+@media (min-width: 768px) {
+  .dd-topbar__utils { display: flex; }
+  .dd-menu-btn { display: none; }
+  .dd-pill { display: block; }
+}

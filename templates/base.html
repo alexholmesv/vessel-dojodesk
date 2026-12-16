@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+{#- DojoDesk base layout (Phase 22.2, 2026-12-16). Design authority: DOJODESK_DESIGN.md.
+    Blocks: title, extra_head, header, header_actions, content, extra_js.
+    Navigation: a page joins `dd_nav` once its DojoDesk screen exists. Staff = owner or manager. -#}
+{%- set signed_in = current_identity is defined and current_identity -%}
+{%- set dd_is_staff = signed_in and (current_identity.is_owner or current_identity.identity_type == 'manager') -%}
+{%- set dd_nav_all = [
+  {'page': 'dashboard', 'href': '/dashboard', 'label': _('Dashboard'), 'staff_only': False},
+] -%}
+{%- set dd_nav = dd_nav_all if dd_is_staff else (dd_nav_all | rejectattr('staff_only') | list) -%}
+{%- set dd_branch = branch_context.current if branch_context is defined and branch_context else None -%}
+<html lang="{{ vessel_current_locale | default('en') }}" data-mode="{{ 'nd' if nd_mode else 'standard' }}"
+      class="{{ 'dd-has-pill' if signed_in and dd_nav | length > 1 else '' }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ tenant.name }}{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&family=Noto+Serif+JP:wght@600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/layout.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/nd-mode.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/overrides.css') }}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+<div class="dd-watermark" aria-hidden="true">{{ (dd_branch.watermark if dd_branch and dd_branch.watermark else '道') }}</div>
+<a class="dd-sr-only" href="#dd-main">{{ _('Skip to content') }}</a>
+
+<header class="dd-topbar">
+  <div class="dd-container dd-topbar__inner">
+    <a class="dd-brand" href="/dashboard" aria-label="{{ tenant.name }}">
+      <span class="dd-brand__kanji" aria-hidden="true">道</span><span>Dojo<span class="dd-brand__accent">Desk</span></span>
+    </a>
+    {% if signed_in %}
+    <div class="dd-topbar__utils">
+      {% if vessel_allow_multilang %}
+      <nav class="dd-langs" aria-label="{{ _('Language') }}">
+        {% for code in vessel_supported_locales %}
+        <a class="dd-lang" lang="{{ code }}" href="/set-locale?locale={{ code }}&amp;next={{ request.path | urlencode }}"
+           aria-current="{{ 'true' if vessel_current_locale == code else 'false' }}">{{ code | upper }}</a>
+        {% endfor %}
+      </nav>
+      {% endif %}
+      <button type="button" class="dd-btn dd-btn--secondary dd-btn--sm" data-dd-nd-toggle
+              aria-pressed="{{ 'true' if nd_mode else 'false' }}">{{ _('ND mode') }}: {{ _('On') if nd_mode else _('Off') }}</button>
+      <a class="dd-btn dd-btn--danger dd-btn--sm" href="/logout">{{ _('Sign out') }}</a>
+    </div>
+    <button type="button" class="dd-iconbtn dd-menu-btn" data-dd-drawer-open aria-controls="dd-drawer"
+            aria-expanded="false" aria-label="{{ _('Menu') }}">
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    {% endif %}
+  </div>
+</header>
+
+{% if signed_in %}
+{% if branch_context is defined and branch_context and branch_context.branches %}
+<div class="dd-dojo-banner">
+  <div class="dd-container dd-dojo-banner__inner">
+    <span class="dd-dojo-banner__label">{{ _('Dojo') }}</span>
+    {% if branch_context.show_switcher %}
+    <form method="post" action="/branch/switch">
+      <input type="hidden" name="next" value="{{ request.path }}">
+      <label class="dd-sr-only" for="dd-dojo-select">{{ _('Switch dojo') }}</label>
+      <select id="dd-dojo-select" class="dd-select" name="branch_id" data-dd-autosubmit>
+        {% for b in branch_context.branches %}
+        <option value="{{ b.id }}" {{ 'selected' if dd_branch and b.id == dd_branch.id else '' }}>{{ b.name }}</option>
+        {% endfor %}
+      </select>
+      <noscript><button class="dd-btn dd-btn--secondary dd-btn--sm" type="submit">{{ _('Open') }}</button></noscript>
+    </form>
+    {% else %}
+    <span class="dd-dojo-banner__name">{{ dd_branch.name }}</span>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+<nav class="dd-container dd-nd-nav" aria-label="{{ _('Main') }}">
+  {% for item in dd_nav %}<a href="{{ item.href }}" {{ 'aria-current=page' if active_page == item.page else '' }}>{{ item.label }}</a>{% endfor %}
+  <a href="/logout">{{ _('Sign out') }}</a>
+</nav>
+{% endif %}
+
+<main id="dd-main" class="dd-main">
+  <div class="dd-container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <ul class="dd-flashes">
+      {% for category, message in messages %}<li class="dd-flash dd-flash--{{ category }}" role="status">{{ message }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+    {% endwith %}
+    {% if self.header() | trim %}
+    <div class="dd-page-header">
+      <div><h1 class="dd-title">{% block header %}{% endblock %}</h1></div>
+      <div>{% block header_actions %}{% endblock %}</div>
+    </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </div>
+</main>
+
+{% if signed_in %}
+{% if dd_nav | length > 1 %}
+<nav class="dd-pill" aria-label="{{ _('Main') }}">
+  <div class="dd-pill__track">
+    {% for item in dd_nav %}<a class="dd-pill__link" href="{{ item.href }}" {{ 'aria-current=page' if active_page == item.page else '' }}>{{ item.label }}</a>{% endfor %}
+  </div>
+</nav>
+{% endif %}
+
+<div class="dd-drawer" id="dd-drawer" data-dd-drawer>
+  <div class="dd-drawer__backdrop" data-dd-drawer-close></div>
+  <div class="dd-drawer__panel" role="dialog" aria-modal="true" aria-label="{{ _('Menu') }}">
+    <nav class="dd-drawer__nav" aria-label="{{ _('Main') }}">
+      {% for item in dd_nav %}<a class="dd-drawer__link" href="{{ item.href }}" {{ 'aria-current=page' if active_page == item.page else '' }}>{{ item.label }}</a>{% endfor %}
+    </nav>
+    <div class="dd-drawer__utils">
+      {% if vessel_allow_multilang %}
+      <div class="dd-row"><span class="dd-row__label">{{ _('Language') }}</span>
+        <div class="dd-langs">{% for code in vessel_supported_locales %}<a class="dd-lang" lang="{{ code }}" href="/set-locale?locale={{ code }}&amp;next={{ request.path | urlencode }}" aria-current="{{ 'true' if vessel_current_locale == code else 'false' }}">{{ code | upper }}</a>{% endfor %}</div>
+      </div>
+      {% endif %}
+      <div class="dd-row"><span class="dd-row__label">{{ _('ND mode') }}</span>
+        <button type="button" class="dd-switch" role="switch" data-dd-nd-toggle
+                aria-checked="{{ 'true' if nd_mode else 'false' }}" aria-label="{{ _('ND mode') }}"></button>
+      </div>
+      <a class="dd-btn dd-btn--danger dd-btn--block" href="/logout">{{ _('Sign out') }}</a>
+    </div>
+  </div>
+</div>
+<script>window.DD_I18N = {{ {'ndError': _('Could not change ND mode. Please try again.')} | tojson }};</script>
+<script src="{{ url_for('static', filename='js/dojodesk.js') }}" defer></script>
+{% endif %}
+{% block extra_js %}{% endblock %}
+</body>
+</html>

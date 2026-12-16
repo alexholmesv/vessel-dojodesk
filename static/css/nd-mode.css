@@ -1,0 +1,38 @@
+/* ═════════════════════════════════════════════════════════════
+   DOJODESK ND MODE — layout changes under [data-mode="nd"].
+   Colour/size calming lives in tokens.css; this file changes structure:
+   no floating pill nav (a plain, always-visible link list instead),
+   one column, labels always shown, no motion. Phase 22.2 (2026-12-16).
+   ═════════════════════════════════════════════════════════════ */
+
+/* The floating pill and the dropdown are replaced by the plain nav list */
+[data-mode="nd"] .dd-pill,
+[data-mode="nd"] .dd-menu-btn { display: none !important; }
+
+.dd-nd-nav { display: none; }
+[data-mode="nd"] .dd-nd-nav {
+  display: flex; flex-wrap: wrap; gap: var(--dd-s-2);
+  padding: var(--dd-s-3) 0; border-bottom: 1px solid var(--dd-line);
+}
+[data-mode="nd"] .dd-nd-nav a {
+  display: inline-flex; align-items: center; min-height: var(--dd-tap-min); padding: 0 var(--dd-s-4);
+  border: 1px solid var(--dd-line-strong); border-radius: var(--dd-r-sm);
+  color: var(--dd-ink-900); font-weight: 600;
+}
+[data-mode="nd"] .dd-nd-nav a[aria-current="page"] { border-color: var(--dd-indigo); background: var(--dd-indigo-soft); }
+
+/* Language, ND switch and sign-out stay reachable on phones too */
+[data-mode="nd"] .dd-topbar__utils { display: flex; }
+
+/* One column, no extra bottom room for a pill that is not there */
+[data-mode="nd"] .dd-grid,
+[data-mode="nd"] .dd-grid--3 { grid-template-columns: 1fr; }
+[data-mode="nd"].dd-has-pill .dd-main,
+[data-mode="nd"] .dd-has-pill .dd-main { padding-bottom: var(--dd-s-6); }
+
+[data-mode="nd"] .dd-watermark,
+[data-mode="nd"] body::before { display: none; }
+
+[data-mode="nd"] *,
+[data-mode="nd"] *::before,
+[data-mode="nd"] *::after { animation: none !important; transition: none !important; }

@@ -84,7 +84,7 @@ Shodan → 5 dan, each naming one belt token (9 kyu white, 8 yellow, 7 orange, 6
 - **Forms**: inputs on `--dd-surface-200`, `--dd-line` border, `--dd-r-sm`, visible `--dd-focus` ring.
 - **Background**: `--dd-ambient` on `body::before`; vertical kanji watermark (`--dd-fs-watermark`, `-sm`
   under 768px, `aria-hidden`). The old app hard-coded 空手道 (karate); here the text comes from the
-  current dojo's record (e.g. 柔術 for jojutsu), default 道.
+  current dojo's record (e.g. 杖術 for jojutsu; 柔術 would be jujutsu), default 道.
 - **Brand**: 道 kanji mark + "Dojo" + "Desk" in red, display type, `--dd-tracking-brand`.
 
 ## ND mode (`data-mode="nd"`)
@@ -98,6 +98,15 @@ no collapsible cards, labels always visible (no icon-only buttons).
 
 `--dd-t-fast` / `--dd-t-base` / `--dd-t-enter` with `--dd-ease`: card hover lift, flash slide-in,
 grade card fade-in, pill bubble slide. All zero in ND mode and under `prefers-reduced-motion`.
+
+## Built so far (2026-12-16)
+
+`templates/base.html` (topbar, dojo banner + switcher, ND link list, pill nav from two links,
+phone drawer, flash, watermark from the current dojo), `templates/dashboard.html` (first version),
+`static/css/components.css`, `layout.css`, `nd-mode.css`, `static/js/dojodesk.js` (drawer, ND
+switch, switcher auto-submit). Checked in Chrome at desktop width, phone layout (530px, the
+narrowest the window allows), drawer open and ND mode. Navigation lists a page only once its
+DojoDesk screen exists (`dd_nav` in `base.html`). Staff = owner or `manager` (never theatre role names).
 
 ## Not carried over from the old app
 

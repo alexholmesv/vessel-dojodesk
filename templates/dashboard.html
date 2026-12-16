@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{#- DojoDesk dashboard, first version (Phase 22.2 layout, 2026-12-16): proves the frame.
+    News, events, belts and fees cards arrive with their screens (22.3-22.7). -#}
+{% set dd_branch = branch_context.current if branch_context is defined and branch_context else None %}
+{% block title %}{{ _('Dashboard') }} · {{ tenant.name }}{% endblock %}
+{% block header %}{{ _('Dashboard') }}{% endblock %}
+
+{% block content %}
+<div class="dd-grid dd-grid--3">
+  <section class="dd-card">
+    <header class="dd-card__header"><h2 class="dd-card__title">{{ _('Welcome') }}</h2></header>
+    <div class="dd-card__body">
+      <p>{{ _('Hello, %(name)s.', name=current_person.full_name) }}</p>
+      <p class="dd-muted">{{ current_person.email }}</p>
+    </div>
+  </section>
+
+  <section class="dd-card">
+    <header class="dd-card__header"><h2 class="dd-card__title">{{ _('Your dojo') }}</h2></header>
+    <div class="dd-card__body">
+      {% if dd_branch %}
+      <p class="dd-stat">{{ dd_branch.name }}</p>
+      {% if dd_branch.city or dd_branch.federation %}
+      <p class="dd-muted">{{ [dd_branch.city, dd_branch.federation] | select | join(' · ') }}</p>
+      {% endif %}
+      {% else %}
+      <p class="dd-muted">{{ _('No dojo yet. The owner adds dojos and members.') }}</p>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="dd-card">
+    <header class="dd-card__header"><h2 class="dd-card__title">{{ _('Members') }}</h2></header>
+    <div class="dd-card__body">
+      <p class="dd-stat">{{ stats.active_members | default(0) }}</p>
+      <p class="dd-muted">{{ _('Active members') }}</p>
+    </div>
+  </section>
+</div>
+
+<section class="dd-card dd-section">
+  <header class="dd-card__header"><h2 class="dd-card__title">{{ _('Belts') }}</h2></header>
+  <div class="dd-card__body">
+    <p class="dd-muted">{{ _('Belt colours preview') }}</p>
+    <p class="dd-belts">
+      {% for belt, label in [('white', _('9 Kyu')), ('yellow', _('8 Kyu')), ('orange', _('7 Kyu')), ('green', _('6 Kyu')), ('blue', _('5 Kyu')), ('purple', _('4 Kyu')), ('brown', _('3 Kyu')), ('black', _('Shodan'))] %}
+      <span class="dd-belt dd-belt--{{ belt }}">{{ label }}</span>
+      {% endfor %}
+    </p>
+  </div>
+</section>
+{% endblock %}
