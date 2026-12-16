@@ -1,0 +1,213 @@
+# Catalan translations for DojoDesk.
+# Copyright (C) 2026 ORGANIZATION
+# This file is distributed under the same license as the DojoDesk project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: DojoDesk VERSION\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-16 14:59+0100\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: ca\n"
+"Language-Team: ca <LL@li.org>\n"
+"Plural-Forms: nplurals=3; plural=(n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+msgid "Access denied."
+msgstr "Accés denegat."
+
+msgid "Add"
+msgstr "Afegir"
+
+msgid "Admin"
+msgstr "Administrador"
+
+msgid "Admin tools"
+msgstr "Eines d'administració"
+
+msgid "Awarded by"
+msgstr "Atorgat per"
+
+msgid "Back to log in"
+msgstr "Tornar a iniciar sessió"
+
+msgid "Choose a password of at least 8 characters."
+msgstr "Tria una contrasenya de com a mínim 8 caràcters."
+
+msgid "Confirm password"
+msgstr "Confirmar contrasenya"
+
+msgid "Could not change ND mode. Please try again."
+msgstr "No s'ha pogut canviar el mode ND. Torna-ho a provar."
+
+msgid "Current Grade"
+msgstr "Grau actual"
+
+msgid "Dashboard"
+msgstr "Tauler principal"
+
+msgid "Dojo"
+msgstr "Dojo"
+
+msgid "Dojo Finances"
+msgstr "Finances del dojo"
+
+msgid "Edit profile"
+msgstr "Editar perfil"
+
+msgid "Email"
+msgstr "Correu electrònic"
+
+msgid "Enter your account email and we will send a reset link."
+msgstr "Escriu el correu del teu compte i t'enviarem un enllaç per restablir la contrasenya."
+
+msgid "Events"
+msgstr "Esdeveniments"
+
+msgid "Finances"
+msgstr "Finances"
+
+msgid "Forgot password"
+msgstr "He oblidat la contrasenya"
+
+msgid "Forgot your password?"
+msgstr "Has oblidat la contrasenya?"
+
+msgid "Hi"
+msgstr "Hola"
+
+msgid "If an account exists for that email, a reset link is on its way. It expires in 30 minutes."
+msgstr "Si hi ha un compte amb aquest correu, t'arribarà un enllaç per restablir la contrasenya. Caduca en 30 minuts."
+
+msgid "Invalid credentials."
+msgstr "Correu o contrasenya incorrectes."
+
+msgid "Log in"
+msgstr "Iniciar sessió"
+
+msgid "Log out"
+msgstr "Tancar sessió"
+
+msgid "Main navigation"
+msgstr "Navegació principal"
+
+msgid "Members"
+msgstr "Membres"
+
+msgid "Menu"
+msgstr "Menú"
+
+msgid "My Profile"
+msgstr "El meu perfil"
+
+msgid "ND mode"
+msgstr "Mode ND"
+
+msgid "Navigation menu"
+msgstr "Menú de navegació"
+
+msgid "New event"
+msgstr "Nou esdeveniment"
+
+msgid "New password"
+msgstr "Nova contrasenya"
+
+msgid "New post"
+msgstr "Nova publicació"
+
+msgid "News"
+msgstr "Notícies"
+
+msgid "No access to this vessel."
+msgstr "No tens accés a aquesta aplicació."
+
+msgid "No events recorded yet."
+msgstr "Encara no hi ha esdeveniments registrats."
+
+msgid "No financial data this month yet."
+msgstr "Encara no hi ha dades financeres aquest mes."
+
+msgid "No grade"
+msgstr "Sense grau"
+
+msgid "No news yet."
+msgstr "Encara no hi ha notícies."
+
+msgid "No upcoming events."
+msgstr "No hi ha propers esdeveniments."
+
+msgid "Off"
+msgstr "Desactivat"
+
+msgid "On"
+msgstr "Activat"
+
+msgid "Open"
+msgstr "Obrir"
+
+msgid "Owner"
+msgstr "Propietari"
+
+msgid "Passport"
+msgstr "Passaport"
+
+msgid "Password"
+msgstr "Contrasenya"
+
+msgid "Password must be at least 8 characters."
+msgstr "La contrasenya ha de tenir com a mínim 8 caràcters."
+
+msgid "Password must mix letters and numbers, like a good ensemble."
+msgstr "La contrasenya ha de combinar lletres i números."
+
+msgid "Password updated. Please log in with your new password."
+msgstr "Contrasenya actualitzada. Inicia sessió amb la teva nova contrasenya."
+
+msgid "Passwords do not match."
+msgstr "Les contrasenyes no coincideixen."
+
+msgid "Past Events"
+msgstr "Esdeveniments passats"
+
+msgid "Pending validation"
+msgstr "Validació pendent"
+
+msgid "Request a new link"
+msgstr "Demanar un enllaç nou"
+
+msgid "Send reset link"
+msgstr "Enviar enllaç"
+
+msgid "Set password"
+msgstr "Desar contrasenya"
+
+msgid "Student"
+msgstr "Alumne"
+
+msgid "Switch dojo"
+msgstr "Canviar de dojo"
+
+msgid "That is the house password, and everyone knows it. Pick one only you know."
+msgstr "Aquesta és la contrasenya per defecte i tothom la coneix. Tria'n una que només sàpigues tu."
+
+msgid "This link is invalid or has expired."
+msgstr "Aquest enllaç no és vàlid o ha caducat."
+
+msgid "This reset link is invalid or has expired. Please request a new one."
+msgstr "Aquest enllaç no és vàlid o ha caducat. Demana-ne un de nou."
+
+msgid "Upcoming Events"
+msgstr "Propers esdeveniments"
+
+msgid "Your password"
+msgstr "La teva contrasenya"
+
+msgid "total"
+msgstr "total"
+

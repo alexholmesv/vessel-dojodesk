@@ -20,7 +20,10 @@
 {%- set dd_nav = dd_nav_all if dd_is_staff else (dd_nav_all | rejectattr('staff_only') | list) -%}
 {%- set dd_branch = branch_context.current if branch_context is defined and branch_context else None -%}
 {%- set dd_locale = vessel_current_locale | default('en') -%}
-{%- set dd_lang_names = {'en': 'English', 'es': 'Español', 'ja': '日本語', 'fr': 'Français', 'de': 'Deutsch', 'it': 'Italiano', 'pt': 'Português', 'ca': 'Català'} -%}
+{%- set dd_lang_names = {'en': 'English', 'es': 'Español', 'ca': 'Català', 'ja': '日本語', 'fr': 'Français', 'de': 'Deutsch', 'it': 'Italiano', 'pt': 'Português'} -%}
+{#- Same order as the original app: English, Español, Català, then any other compiled language -#}
+{%- set dd_langs = (dd_lang_names.keys() | select('in', vessel_supported_locales) | list)
+                 + (vessel_supported_locales | reject('in', dd_lang_names.keys()) | list) -%}
 {%- set dd_kanji = (dd_branch.watermark if dd_branch and dd_branch.watermark else '空手道') -%}
 {%- set dd_flash_class = {'error': 'danger', 'message': 'info'} -%}
 <html lang="{{ dd_locale }}" data-mode="{{ 'nd' if nd_mode else 'standard' }}">
@@ -64,7 +67,7 @@
             <svg viewBox="0 0 10 6" aria-hidden="true"><polyline points="1,1 5,5 9,1"/></svg>
           </button>
           <div class="lang-panel" id="langPanel" role="menu">
-            {% for code in vessel_supported_locales %}
+            {% for code in dd_langs %}
               <a href="/set-locale?locale={{ code }}&amp;next={{ request.path | urlencode }}"
                  class="{% if dd_locale == code %}active{% endif %}" lang="{{ code }}"
                  role="menuitem">{{ dd_lang_names.get(code, code) }}</a>
@@ -128,7 +131,7 @@
     <div class="drawer-utils">
       {% if vessel_allow_multilang %}
       <div class="drawer-lang-row">
-        {% for code in vessel_supported_locales %}
+        {% for code in dd_langs %}
           <a href="/set-locale?locale={{ code }}&amp;next={{ request.path | urlencode }}" lang="{{ code }}"
              class="drawer-lang-opt{% if dd_locale == code %} drawer-lang-active{% endif %}">{{ dd_lang_names.get(code, code) }}</a>
         {% endfor %}

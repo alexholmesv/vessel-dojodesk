@@ -22,6 +22,12 @@ choice: **port the old dark look**. Replaces the 2026-07 light/red draft, which 
 - Dark only (no light theme). ND mode on every view. Every view readable at ~390px: stacked
   cards, never sideways-scrolling tables for core lists.
 - Every visible string through `_()`; JS strings rendered once via Jinja (`| tojson`).
+- **Three languages: English, Spanish, Catalan (Alex, 2026-12-16).** Every new `_()` string gets its
+  Spanish and Catalan entry in `scripts/i18n/dojodesk_catalog.py`, then run
+  `python scripts/i18n/build_dojodesk_catalogs.py` (writes `translations/{es,ca}`; restart the server).
+  `tests/test_dojodesk_i18n.py` fails on a missing translation or a stale `.mo`. The switcher lists
+  English, Español, Català (original order); messages the engine passes as `error` are shown with
+  `_(error)` and listed under `ENGINE_MESSAGES`.
 - Client-specific words (HDKI, Ranai) never in templates: they come from the dojo record or Runes.
 
 ## Character

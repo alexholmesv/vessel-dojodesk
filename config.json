@@ -151,5 +151,6 @@
     }
   ],
   "version": "2.0.0",
-  "archetype_templates": false
+  "archetype_templates": false,
+  "allow_multilang": true
 }
