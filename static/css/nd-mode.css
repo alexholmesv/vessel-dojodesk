@@ -45,3 +45,7 @@
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .card:hover, .btn:hover, .badge:hover, img.avatar:hover { transform: none; }
 }
+
+/* On a vivid card both the card and the primary button flatten to the same indigo in ND mode,
+   so the button would vanish: give it the light ground instead (My Profile "Edit"). */
+[data-mode="nd"] .card-vivid .btn-primary { background: var(--dd-on-accent); color: var(--dd-indigo); }

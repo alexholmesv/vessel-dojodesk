@@ -181,6 +181,9 @@
 <script src="{{ url_for('static', filename='js/dojodesk.js') }}"></script>
 <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/plugins/monthSelect/index.js"></script>
+{#- Calendar month and day names in the page language (flatpickr names Catalan "cat") -#}
+{%- set dd_picker_l10n = {'es': 'es', 'ca': 'cat'}.get(dd_locale) -%}
+{% if dd_picker_l10n %}<script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/{{ dd_picker_l10n }}.js"></script>{% endif %}
 <script src="{{ url_for('static', filename='js/dojodesk-pickers.js') }}"></script>
 
 {% block scripts %}{% endblock %}

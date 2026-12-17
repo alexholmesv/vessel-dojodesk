@@ -3,6 +3,11 @@
 (function () {
   'use strict';
   if (typeof window.flatpickr !== 'function') { return; }
+  // Page language -> flatpickr language file loaded by base.html (Catalan is "cat" there).
+  var l10nKey = { es: 'es', ca: 'cat' }[document.documentElement.lang];
+  if (l10nKey && window.flatpickr.l10ns && window.flatpickr.l10ns[l10nKey]) {
+    window.flatpickr.localize(window.flatpickr.l10ns[l10nKey]);
+  }
   document.querySelectorAll('input[type="date"]').forEach(function (el) {
     window.flatpickr(el, { dateFormat: 'Y-m-d', allowInput: true, disableMobile: true });
   });
