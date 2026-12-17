@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: DojoDesk VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-17 07:47+0100\n"
+"POT-Creation-Date: 2026-12-17 08:27+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -19,11 +19,17 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
 
+msgid "About me"
+msgstr "Sobre mí"
+
 msgid "Access denied."
 msgstr "Acceso denegado."
 
 msgid "Add"
 msgstr "Añadir"
+
+msgid "Address"
+msgstr "Dirección"
 
 msgid "Admin"
 msgstr "Administrador"
@@ -31,17 +37,53 @@ msgstr "Administrador"
 msgid "Admin tools"
 msgstr "Herramientas de administración"
 
+msgid "Awarded"
+msgstr "Otorgado"
+
 msgid "Awarded by"
 msgstr "Otorgado por"
+
+msgid "Back"
+msgstr "Volver"
 
 msgid "Back to log in"
 msgstr "Volver a iniciar sesión"
 
+msgid "Both current and new password are required."
+msgstr "Escribe la contraseña actual y la nueva."
+
+msgid "Cancel"
+msgstr "Cancelar"
+
+msgid "Change Password"
+msgstr "Cambiar contraseña"
+
+msgid "Change password"
+msgstr "Cambiar contraseña"
+
 msgid "Choose a password of at least 8 characters."
 msgstr "Elige una contraseña de al menos 8 caracteres."
 
+msgid "Click to choose a photo"
+msgstr "Haz clic para elegir una foto"
+
+msgid "Click to replace photo"
+msgstr "Haz clic para reemplazar la foto"
+
+msgid "Complete profile"
+msgstr "Completar perfil"
+
+msgid "Complete your profile"
+msgstr "Completa tu perfil"
+
+msgid "Confirm new password"
+msgstr "Confirmar nueva contraseña"
+
 msgid "Confirm password"
 msgstr "Confirmar contraseña"
+
+msgid "Contact"
+msgstr "Contacto"
 
 msgid "Could not change ND mode. Please try again."
 msgstr "No se ha podido cambiar el modo ND. Inténtalo de nuevo."
@@ -49,8 +91,20 @@ msgstr "No se ha podido cambiar el modo ND. Inténtalo de nuevo."
 msgid "Current Grade"
 msgstr "Grado actual"
 
+msgid "Current password"
+msgstr "Contraseña actual"
+
+msgid "Current password is incorrect."
+msgstr "La contraseña actual no es correcta."
+
 msgid "Dashboard"
 msgstr "Panel principal"
+
+msgid "Date of birth"
+msgstr "Fecha de nacimiento"
+
+msgid "Date of birth is not a valid date."
+msgstr "La fecha de nacimiento no es válida."
 
 msgid "Dojo"
 msgstr "Dojo"
@@ -58,11 +112,29 @@ msgstr "Dojo"
 msgid "Dojo Finances"
 msgstr "Finanzas del dojo"
 
+msgid "Edit"
+msgstr "Editar"
+
+msgid "Edit Profile"
+msgstr "Editar perfil"
+
 msgid "Edit profile"
 msgstr "Editar perfil"
 
 msgid "Email"
 msgstr "Correo electrónico"
+
+msgid "Emergency contact"
+msgstr "Contacto de emergencia"
+
+msgid "Emergency contact name"
+msgstr "Nombre del contacto de emergencia"
+
+msgid "Emergency contact phone"
+msgstr "Teléfono del contacto de emergencia"
+
+msgid "Emergency phone"
+msgstr "Teléfono de emergencia"
 
 msgid "Enter your account email and we will send a reset link."
 msgstr "Escribe el correo de tu cuenta y te enviaremos un enlace para restablecer la contraseña."
@@ -73,11 +145,20 @@ msgstr "Eventos"
 msgid "Finances"
 msgstr "Finanzas"
 
+msgid "First name"
+msgstr "Nombre"
+
 msgid "Forgot password"
 msgstr "He olvidado la contraseña"
 
 msgid "Forgot your password?"
 msgstr "¿Has olvidado la contraseña?"
+
+msgid "Full name"
+msgstr "Nombre completo"
+
+msgid "Grade"
+msgstr "Grado"
 
 msgid "Hi"
 msgstr "Hola"
@@ -85,8 +166,14 @@ msgstr "Hola"
 msgid "If an account exists for that email, a reset link is on its way. It expires in 30 minutes."
 msgstr "Si existe una cuenta con ese correo, te llegará un enlace para restablecer la contraseña. Caduca en 30 minutos."
 
+msgid "Inactivity periods"
+msgstr "Períodos de inactividad"
+
 msgid "Invalid credentials."
 msgstr "Correo o contraseña incorrectos."
+
+msgid "Last name"
+msgstr "Apellidos"
 
 msgid "Log in"
 msgstr "Iniciar sesión"
@@ -96,6 +183,9 @@ msgstr "Cerrar sesión"
 
 msgid "Main navigation"
 msgstr "Navegación principal"
+
+msgid "Member since"
+msgstr "Miembro desde"
 
 msgid "Members"
 msgstr "Miembros"
@@ -108,6 +198,9 @@ msgstr "Mi perfil"
 
 msgid "ND mode"
 msgstr "Modo ND"
+
+msgid "Name"
+msgstr "Nombre"
 
 msgid "Navigation menu"
 msgstr "Menú de navegación"
@@ -148,6 +241,9 @@ msgstr "Desactivado"
 msgid "On"
 msgstr "Activado"
 
+msgid "One of the fields is too long."
+msgstr "Uno de los campos es demasiado largo."
+
 msgid "Open"
 msgstr "Abrir"
 
@@ -159,6 +255,9 @@ msgstr "Pasaporte"
 
 msgid "Password"
 msgstr "Contraseña"
+
+msgid "Password changed."
+msgstr "Contraseña cambiada."
 
 msgid "Password must be at least 8 characters."
 msgstr "La contraseña debe tener al menos 8 caracteres. En el dojo no hay atajos."
@@ -178,14 +277,47 @@ msgstr "Eventos pasados"
 msgid "Pending validation"
 msgstr "Validación pendiente"
 
+msgid "Personal information"
+msgstr "Información personal"
+
+msgid "Phone"
+msgstr "Teléfono"
+
+msgid "Phone number"
+msgstr "Número de teléfono"
+
+msgid "Photo upload is not available on this server yet."
+msgstr "Todavía no se pueden subir fotos en este servidor."
+
+msgid "Please choose an image file (JPG, PNG or GIF)."
+msgstr "Elige una imagen (JPG, PNG o GIF)."
+
+msgid "Please enter your name."
+msgstr "Escribe tu nombre."
+
+msgid "Profile photo"
+msgstr "Foto de perfil"
+
+msgid "Profile updated."
+msgstr "Perfil actualizado."
+
 msgid "Request a new link"
 msgstr "Pedir un enlace nuevo"
+
+msgid "Save profile"
+msgstr "Guardar perfil"
 
 msgid "Send reset link"
 msgstr "Enviar enlace"
 
+msgid "Sensei"
+msgstr "Sensei"
+
 msgid "Set password"
 msgstr "Guardar contraseña"
+
+msgid "Street, City, Postcode"
+msgstr "Calle, Ciudad, Código postal"
 
 msgid "Student"
 msgstr "Alumno"
@@ -195,6 +327,12 @@ msgstr "Cambiar de dojo"
 
 msgid "That is the house password, and everyone knows it. Pick one only you know."
 msgstr "Esa es la contraseña por defecto del dojo y hasta los cinturones blancos la conocen. Elige una que solo sepas tú."
+
+msgid "That photo is too large (3 MB at most)."
+msgstr "La foto es demasiado grande (3 MB como máximo)."
+
+msgid "The photo could not be uploaded. Please try again."
+msgstr "No se ha podido subir la foto. Inténtalo de nuevo."
 
 msgid "This link is invalid or has expired."
 msgstr "Este enlace no es válido o ha caducado."
@@ -207,6 +345,9 @@ msgstr "Próximos eventos"
 
 msgid "Your password"
 msgstr "Tu contraseña"
+
+msgid "or drag and drop · JPG, PNG, GIF"
+msgstr "o arrastra y suelta · JPG, PNG, GIF"
 
 msgid "total"
 msgstr "total"

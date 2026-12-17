@@ -76,8 +76,11 @@ card hover lift, pill bubble slide, finance bars and belt donut. All off in ND m
 | `shared/dashboard.html` | `dashboard.html` + `static/js/dojodesk-dashboard.js` | data: `vessel_engine/dojo_dashboard.py`; finance, passport, events, news show their empty states until 22.4–22.6 |
 | `auth/login.html` | `login.html` | no "remember me" (Kotodama has none) |
 | (none) | `forgot_password.html`, `reset_password.html` | same card as login |
+| `student/profile.html` | `profile.html` | data: `vessel_engine/dojo_profile.py`; "About me" = the member's bio |
+| `student/profile_edit.html` | `profile_edit.html` + `static/js/dojodesk-avatar.js` | plain form (no WTForms); photo via the engine's Supabase upload |
+| `student/change_password.html` | `change_password.html` | at `/profile/password` |
 
-Still to port: `student/*` (profile, edit, password, inactivity), `admin/*` (members, user detail,
+Still to port: `student/inactivity_periods.html`, `admin/*` (members, user detail,
 events, roster, news, finances, attendance), `shared/passport.html`, `shared/privacy_policy.html`.
 
 ## Not carried over from the old app

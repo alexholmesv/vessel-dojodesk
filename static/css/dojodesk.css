@@ -461,3 +461,42 @@ span.flatpickr-weekday{color:var(--dd-gray-500);font-size:.72rem;font-weight:700
 /* Keyboard focus and screen-reader-only text */
 a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--dd-purple);outline-offset:2px;}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
+
+/* ── Form helper from the original base.html (two fields side by side from 600px) ── */
+.two-col{display:flex;flex-direction:column;gap:0;}
+@media(min-width:600px){.two-col{display:grid;grid-template-columns:1fr 1fr;gap:var(--dd-space-md);}}
+
+/* ── My Profile: original student/profile.html styles ── */
+.prof-layout{display:grid;grid-template-columns:1fr;gap:var(--dd-space-md);align-items:start;}
+@media(min-width:700px){.prof-layout{grid-template-columns:260px 1fr;}}
+.prof-left,.prof-right{display:flex;flex-direction:column;gap:var(--dd-space-md);}
+.prof-hero-body{display:flex;flex-direction:column;align-items:center;text-align:center;padding:var(--dd-space-lg) var(--dd-space-md);gap:5px;}
+.prof-avatar-ring{width:92px;height:92px;border-radius:50%;border:3px solid rgba(255,255,255,.35);
+  box-shadow:0 0 0 2px rgba(255,255,255,.12),0 6px 24px rgba(0,0,0,.45);overflow:hidden;flex-shrink:0;margin-bottom:8px;}
+.prof-avatar-img{width:100%;height:100%;object-fit:cover;display:block;}
+.prof-avatar-placeholder{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:2.2rem;font-weight:800;
+  background:rgba(255,255,255,.1);color:rgba(255,255,255,.65);font-family:var(--dd-font-display);}
+.prof-name{font-size:1.15rem;font-weight:800;color:var(--dd-on-accent);letter-spacing:.01em;line-height:1.2;}
+.prof-email{font-size:.78rem;color:rgba(255,255,255,.5);word-break:break-all;margin-top:1px;}
+.prof-since{font-size:.7rem;color:rgba(255,255,255,.38);text-transform:uppercase;letter-spacing:.07em;margin-top:5px;}
+.prof-actions{display:flex;flex-wrap:wrap;gap:6px;width:100%;margin-top:var(--dd-space-sm);justify-content:center;}
+.prof-actions .btn{flex:1;min-width:80px;}
+.prof-card-info{background:linear-gradient(135deg,rgba(79,70,229,.1) 0%,rgba(124,58,237,.05) 60%,transparent 100%);border-color:rgba(79,70,229,.22);}
+.prof-card-info .card-header{background:rgba(79,70,229,.1);border-bottom-color:rgba(79,70,229,.2);}
+.prof-card-about{background:linear-gradient(135deg,rgba(212,165,116,.15) 0%,rgba(212,165,116,.06) 100%);border-color:rgba(212,165,116,.35);}
+.prof-card-about .card-header{background:rgba(212,165,116,.1);border-bottom-color:rgba(212,165,116,.25);}
+.prof-card-about .card-header h3{color:var(--dd-gold);}
+.prof-info-grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--dd-space-sm) var(--dd-space-lg);}
+@media(max-width:480px){.prof-info-grid{grid-template-columns:1fr;}}
+.prof-info-cell{padding:6px 0;border-bottom:1px solid rgba(99,102,241,.15);}
+.prof-info-label{font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:var(--dd-text-muted);margin-bottom:2px;}
+.prof-info-value{font-size:.9rem;color:var(--dd-text);overflow-wrap:anywhere;}
+
+/* ── Edit profile: original student/profile_edit.html styles ── */
+.prof-edit-card{background:linear-gradient(160deg,rgba(79,70,229,.09) 0%,rgba(124,58,237,.05) 60%,transparent 100%);border-color:rgba(79,70,229,.22);}
+.prof-edit-heading{font-family:'Outfit',system-ui,sans-serif;font-size:1rem;font-weight:700;color:var(--dd-gray-600);text-transform:uppercase;
+  letter-spacing:.12em;margin:var(--dd-space-lg) 0 var(--dd-space-md);}
+.prof-edit-avatar{width:96px;height:96px;object-fit:cover;border-radius:50%;border:3px solid rgba(79,70,229,.3);}
+#avatar-drop-zone{width:100%;border:2px dashed rgba(99,102,241,.4);border-radius:var(--dd-radius-md);padding:var(--dd-space-md) var(--dd-space-lg);
+  text-align:center;cursor:pointer;transition:border-color .2s,background .2s;background:rgba(79,70,229,.04);}
+#avatar-drop-zone:hover,#avatar-drop-zone.avatar-dz-hover{border-color:var(--dd-indigo);background:rgba(79,70,229,.08);}

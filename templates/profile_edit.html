@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{#- DojoDesk Edit profile: faithful port of the original app's student/profile_edit.html, 2026-12-17.
+    Plain form instead of WTForms (kotodama-csrf.js adds the token). Saved by
+    vessel_engine/dojo_profile.profile_edit; "About me" is the member's bio. -#}
+
+{% block title %}{{ _('Edit Profile') }}{% endblock %}
+
+{% macro field(name, label, value, type='text', placeholder='', required=False, autocomplete='') %}
+<div class="form-group">
+  <label for="f-{{ name }}">{{ label }}</label>
+  <input type="{{ type }}" id="f-{{ name }}" name="{{ name }}" value="{{ value or '' }}"
+         {% if placeholder %}placeholder="{{ placeholder }}"{% endif %}
+         {% if autocomplete %}autocomplete="{{ autocomplete }}"{% endif %}{% if required %} required{% endif %}>
+</div>
+{% endmacro %}
+
+{% block content %}
+<div class="page-header">
+  <h1>{{ _('Edit Profile') }}</h1>
+  <a href="/profile" class="btn btn-secondary">← {{ _('Back') }}</a>
+</div>
+
+<div style="max-width:600px; margin:0 auto;">
+  {% if error %}<ul class="flash-list"><li class="flash flash-danger" role="alert">{{ error }}</li></ul>{% endif %}
+  <div class="card prof-edit-card">
+    <div class="card-body">
+      <form method="POST" enctype="multipart/form-data">
+
+        {# ── Profile photo ── #}
+        <h3 class="prof-edit-heading" style="margin-top:0;">{{ _('Profile photo') }}</h3>
+
+        <div style="display:flex; flex-direction:column; align-items:center; gap:var(--dd-space-sm); margin-bottom:var(--dd-space-lg);">
+          {% set has_photo = current_user_avatar and (current_user_avatar.startswith('http') or current_user_avatar.startswith('/')) %}
+          <img id="avatar-preview" src="{{ current_user_avatar if has_photo else '' }}" class="avatar prof-edit-avatar"
+               style="display:{% if has_photo %}block{% else %}none{% endif %};" alt="">
+
+          <div id="avatar-drop-zone" role="button" tabindex="0"
+               aria-label="{{ _('Click to replace photo') if has_photo else _('Click to choose a photo') }}">
+            <div style="font-size:1.6rem; margin-bottom:6px;" aria-hidden="true">📷</div>
+            <div id="avatar-drop-label" style="font-size:.875rem; font-weight:600; color:var(--dd-text);">
+              {% if has_photo %}{{ _('Click to replace photo') }}{% else %}{{ _('Click to choose a photo') }}{% endif %}
+            </div>
+            <div style="font-size:.75rem; color:var(--dd-text-muted); margin-top:3px;">{{ _('or drag and drop · JPG, PNG, GIF') }}</div>
+          </div>
+
+          <input type="file" name="avatar" id="avatar-file-input" accept="image/*" style="display:none;">
+        </div>
+
+        {# ── Name ── #}
+        <h3 class="prof-edit-heading">{{ _('Name') }}</h3>
+        <div class="two-col">
+          {{ field('first_name', _('First name'), user.first_name, required=True, autocomplete='given-name') }}
+          {{ field('last_name', _('Last name'), user.last_name, autocomplete='family-name') }}
+        </div>
+
+        {# ── Contact ── #}
+        <h3 class="prof-edit-heading">{{ _('Contact') }}</h3>
+        {{ field('date_of_birth', _('Date of birth'), user.date_of_birth, type='date', autocomplete='bday') }}
+        {{ field('phone', _('Phone'), user.phone, type='tel', placeholder='+34 600 000 000', autocomplete='tel') }}
+        {{ field('address', _('Address'), user.address, placeholder=_('Street, City, Postcode'), autocomplete='street-address') }}
+
+        {# ── Emergency contact ── #}
+        <h3 class="prof-edit-heading">{{ _('Emergency contact') }}</h3>
+        <div class="two-col">
+          {{ field('emergency_contact', _('Emergency contact name'), user.emergency_contact, placeholder=_('Full name')) }}
+          {{ field('emergency_phone', _('Emergency contact phone'), user.emergency_phone, type='tel', placeholder=_('Phone number')) }}
+        </div>
+
+        {# ── About me ── #}
+        <h3 class="prof-edit-heading">{{ _('About me') }}</h3>
+        <div class="form-group">
+          <label for="f-bio" class="sr-only">{{ _('About me') }}</label>
+          <textarea id="f-bio" name="bio" rows="4">{{ user.bio or '' }}</textarea>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">{{ _('Save profile') }}</button>
+          <a href="/profile" class="btn btn-secondary">{{ _('Cancel') }}</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dojodesk-avatar.js') }}" defer></script>
+{% endblock %}

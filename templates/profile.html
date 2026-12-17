@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{#- DojoDesk My Profile: faithful port of the original app's student/profile.html, 2026-12-17.
+    Data: vessel_engine/dojo_profile.py (`user`, `dd_grade`). Grade validation and diploma (22.3.2),
+    inactivity periods (22.7) and events attended (22.5) appear once those pages exist. -#}
+{% from "macros.html" import grade_badge, dd_ready %}
+
+{% block title %}{{ _('My Profile') }}{% endblock %}
+
+{% block content %}
+<div class="prof-layout">
+
+  {# ═══ LEFT — Hero + Grade ═══ #}
+  <div class="prof-left">
+
+    {# Hero card #}
+    <div class="card card-vivid">
+      <div class="prof-hero-body">
+
+        <div class="prof-avatar-ring">
+          {% if current_user_avatar and (current_user_avatar.startswith('http') or current_user_avatar.startswith('/')) %}
+            <img src="{{ current_user_avatar }}" class="prof-avatar-img" alt="{{ user.full_name }}">
+          {% else %}
+            <div class="prof-avatar-placeholder" aria-hidden="true">{{ user.first_name[0] | upper if user.first_name else '?' }}</div>
+          {% endif %}
+        </div>
+
+        <div class="prof-name">{{ user.full_name }}</div>
+        <div class="prof-email">{{ user.email }}</div>
+        <div style="margin:var(--dd-space-sm) 0;">{{ grade_badge(dd_grade) }}</div>
+        {% if user.member_since %}<div class="prof-since">📅 {{ _('Member since') }} {{ user.member_since }}</div>{% endif %}
+
+        <div class="prof-actions">
+          <a href="/profile/edit" class="btn btn-primary btn-sm">✏ {{ _('Edit') }}</a>
+          <a href="/profile/password" class="btn btn-secondary btn-sm">🔑 {{ _('Password') }}</a>
+          {% if 'inactivity' in dd_ready %}
+          <a href="/profile/inactivity" class="btn btn-secondary btn-sm" style="width:100%;">🏖️ {{ _('Inactivity periods') }}</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    {# Grade card #}
+    {% if dd_grade %}
+    {% set belt = dd_grade.belt %}
+    {% set fg = 'var(--dd-belt-' ~ belt ~ '-fg)' %}{% set ac = 'var(--dd-belt-' ~ belt ~ '-accent)' %}
+    <div class="grade-card" style="background:linear-gradient(135deg,var(--dd-belt-{{ belt }}) 0%, color-mix(in srgb,var(--dd-belt-{{ belt }}) 70%,black) 100%); color:{{ fg }};{% if dd_grade.is_dan %} border:2px solid var(--dd-dan-gold); box-shadow:0 0 0 1px rgba(201,162,39,.3);{% endif %}">
+      {% if dd_grade.is_dan %}{% for i in range(dd_grade.dan_num) %}<span style="position:absolute;right:{{ 6 + i * 10 }}px;top:0;bottom:0;width:4px;background:rgba(255,255,255,.75);border-radius:2px;pointer-events:none;"></span>{% endfor %}{% endif %}
+      <div style="font-size:.68rem; text-transform:uppercase; letter-spacing:.12em; color:{{ ac }}; opacity:.85;">{{ _('Grade') }}</div>
+      <div class="grade-label" style="color:{{ fg }};">{{ dd_grade.label }}</div>
+      {% if dd_grade.awarded_at %}
+        <div style="font-size:.82rem; color:{{ ac }};">🗓 {{ _('Awarded') }}: {{ dd_grade.awarded_at }}</div>
+      {% endif %}
+      {% if dd_grade.awarded_by %}
+        <div style="font-size:.82rem; color:{{ ac }};">👤 {{ _('Sensei') }}: {{ dd_grade.awarded_by }}</div>
+      {% endif %}
+    </div>
+    {% endif %}
+
+  </div>
+
+  {# ═══ RIGHT — Info + About ═══ #}
+  <div class="prof-right">
+
+    {# Personal information #}
+    <div class="card prof-card-info">
+      <div class="card-header">
+        <h3>👤 {{ _('Personal information') }}</h3>
+        {% if not user.date_of_birth and not user.phone and not user.address %}
+          <a href="/profile/edit" class="btn btn-secondary btn-sm">{{ _('Complete profile') }} →</a>
+        {% endif %}
+      </div>
+      <div class="card-body">
+        {% macro info_cell(label, value) %}
+          {% if value %}
+          <div class="prof-info-cell">
+            <div class="prof-info-label">{{ label }}</div>
+            <div class="prof-info-value">{{ value }}</div>
+          </div>
+          {% endif %}
+        {% endmacro %}
+        {% if user.date_of_birth or user.phone or user.address or user.emergency_contact or user.emergency_phone %}
+        <div class="prof-info-grid">
+          {{ info_cell(_('Date of birth'), user.date_of_birth_display) }}
+          {{ info_cell(_('Phone'), user.phone) }}
+          {{ info_cell(_('Address'), user.address) }}
+          {{ info_cell(_('Emergency contact'), user.emergency_contact) }}
+          {{ info_cell(_('Emergency phone'), user.emergency_phone) }}
+        </div>
+        {% else %}
+          <p class="text-muted" style="font-size:.85rem; margin:0;">
+            <a href="/profile/edit">{{ _('Complete your profile') }} →</a>
+          </p>
+        {% endif %}
+      </div>
+    </div>
+
+    {# About me #}
+    {% if user.bio %}
+    <div class="card prof-card-about">
+      <div class="card-header">
+        <h3>💬 {{ _('About me') }}</h3>
+      </div>
+      <div class="card-body" style="white-space:pre-line; font-size:.9rem; line-height:1.65;">{{ user.bio }}</div>
+    </div>
+    {% endif %}
+
+  </div>
+
+</div>
+{% endblock %}

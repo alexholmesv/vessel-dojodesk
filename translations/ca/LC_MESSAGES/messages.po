@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: DojoDesk VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-17 07:47+0100\n"
+"POT-Creation-Date: 2026-12-17 08:27+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ca\n"
@@ -19,11 +19,17 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
 
+msgid "About me"
+msgstr "Sobre mi"
+
 msgid "Access denied."
 msgstr "Accés denegat."
 
 msgid "Add"
 msgstr "Afegir"
+
+msgid "Address"
+msgstr "Adreça"
 
 msgid "Admin"
 msgstr "Administrador"
@@ -31,17 +37,53 @@ msgstr "Administrador"
 msgid "Admin tools"
 msgstr "Eines d'administració"
 
+msgid "Awarded"
+msgstr "Atorgat"
+
 msgid "Awarded by"
 msgstr "Atorgat per"
+
+msgid "Back"
+msgstr "Tornar"
 
 msgid "Back to log in"
 msgstr "Tornar a iniciar sessió"
 
+msgid "Both current and new password are required."
+msgstr "Escriu la contrasenya actual i la nova."
+
+msgid "Cancel"
+msgstr "Cancel·lar"
+
+msgid "Change Password"
+msgstr "Canviar contrasenya"
+
+msgid "Change password"
+msgstr "Canviar contrasenya"
+
 msgid "Choose a password of at least 8 characters."
 msgstr "Tria una contrasenya de com a mínim 8 caràcters."
 
+msgid "Click to choose a photo"
+msgstr "Fes clic per triar una foto"
+
+msgid "Click to replace photo"
+msgstr "Fes clic per reemplaçar la foto"
+
+msgid "Complete profile"
+msgstr "Completar perfil"
+
+msgid "Complete your profile"
+msgstr "Completa el teu perfil"
+
+msgid "Confirm new password"
+msgstr "Confirmar nova contrasenya"
+
 msgid "Confirm password"
 msgstr "Confirmar contrasenya"
+
+msgid "Contact"
+msgstr "Contacte"
 
 msgid "Could not change ND mode. Please try again."
 msgstr "No s'ha pogut canviar el mode ND. Torna-ho a provar."
@@ -49,8 +91,20 @@ msgstr "No s'ha pogut canviar el mode ND. Torna-ho a provar."
 msgid "Current Grade"
 msgstr "Grau actual"
 
+msgid "Current password"
+msgstr "Contrasenya actual"
+
+msgid "Current password is incorrect."
+msgstr "La contrasenya actual no és correcta."
+
 msgid "Dashboard"
 msgstr "Tauler principal"
+
+msgid "Date of birth"
+msgstr "Data de naixement"
+
+msgid "Date of birth is not a valid date."
+msgstr "La data de naixement no és vàlida."
 
 msgid "Dojo"
 msgstr "Dojo"
@@ -58,11 +112,29 @@ msgstr "Dojo"
 msgid "Dojo Finances"
 msgstr "Finances del dojo"
 
+msgid "Edit"
+msgstr "Editar"
+
+msgid "Edit Profile"
+msgstr "Editar perfil"
+
 msgid "Edit profile"
 msgstr "Editar perfil"
 
 msgid "Email"
 msgstr "Correu electrònic"
+
+msgid "Emergency contact"
+msgstr "Contacte d'emergència"
+
+msgid "Emergency contact name"
+msgstr "Nom del contacte d'emergència"
+
+msgid "Emergency contact phone"
+msgstr "Telèfon del contacte d'emergència"
+
+msgid "Emergency phone"
+msgstr "Telèfon d'emergència"
 
 msgid "Enter your account email and we will send a reset link."
 msgstr "Escriu el correu del teu compte i t'enviarem un enllaç per restablir la contrasenya."
@@ -73,11 +145,20 @@ msgstr "Esdeveniments"
 msgid "Finances"
 msgstr "Finances"
 
+msgid "First name"
+msgstr "Nom"
+
 msgid "Forgot password"
 msgstr "He oblidat la contrasenya"
 
 msgid "Forgot your password?"
 msgstr "Has oblidat la contrasenya?"
+
+msgid "Full name"
+msgstr "Nom complet"
+
+msgid "Grade"
+msgstr "Grau"
 
 msgid "Hi"
 msgstr "Hola"
@@ -85,8 +166,14 @@ msgstr "Hola"
 msgid "If an account exists for that email, a reset link is on its way. It expires in 30 minutes."
 msgstr "Si hi ha un compte amb aquest correu, t'arribarà un enllaç per restablir la contrasenya. Caduca en 30 minuts."
 
+msgid "Inactivity periods"
+msgstr "Períodes d'inactivitat"
+
 msgid "Invalid credentials."
 msgstr "Correu o contrasenya incorrectes."
+
+msgid "Last name"
+msgstr "Cognoms"
 
 msgid "Log in"
 msgstr "Iniciar sessió"
@@ -96,6 +183,9 @@ msgstr "Tancar sessió"
 
 msgid "Main navigation"
 msgstr "Navegació principal"
+
+msgid "Member since"
+msgstr "Membre des de"
 
 msgid "Members"
 msgstr "Membres"
@@ -108,6 +198,9 @@ msgstr "El meu perfil"
 
 msgid "ND mode"
 msgstr "Mode ND"
+
+msgid "Name"
+msgstr "Nom"
 
 msgid "Navigation menu"
 msgstr "Menú de navegació"
@@ -148,6 +241,9 @@ msgstr "Desactivat"
 msgid "On"
 msgstr "Activat"
 
+msgid "One of the fields is too long."
+msgstr "Un dels camps és massa llarg."
+
 msgid "Open"
 msgstr "Obrir"
 
@@ -159,6 +255,9 @@ msgstr "Passaport"
 
 msgid "Password"
 msgstr "Contrasenya"
+
+msgid "Password changed."
+msgstr "Contrasenya canviada."
 
 msgid "Password must be at least 8 characters."
 msgstr "La contrasenya ha de tenir com a mínim 8 caràcters. Al dojo no hi ha dreceres."
@@ -178,14 +277,47 @@ msgstr "Esdeveniments passats"
 msgid "Pending validation"
 msgstr "Validació pendent"
 
+msgid "Personal information"
+msgstr "Informació personal"
+
+msgid "Phone"
+msgstr "Telèfon"
+
+msgid "Phone number"
+msgstr "Número de telèfon"
+
+msgid "Photo upload is not available on this server yet."
+msgstr "Encara no es poden pujar fotos en aquest servidor."
+
+msgid "Please choose an image file (JPG, PNG or GIF)."
+msgstr "Tria una imatge (JPG, PNG o GIF)."
+
+msgid "Please enter your name."
+msgstr "Escriu el teu nom."
+
+msgid "Profile photo"
+msgstr "Foto de perfil"
+
+msgid "Profile updated."
+msgstr "Perfil actualitzat."
+
 msgid "Request a new link"
 msgstr "Demanar un enllaç nou"
+
+msgid "Save profile"
+msgstr "Desar perfil"
 
 msgid "Send reset link"
 msgstr "Enviar enllaç"
 
+msgid "Sensei"
+msgstr "Sensei"
+
 msgid "Set password"
 msgstr "Desar contrasenya"
+
+msgid "Street, City, Postcode"
+msgstr "Carrer, Ciutat, Codi postal"
 
 msgid "Student"
 msgstr "Alumne"
@@ -195,6 +327,12 @@ msgstr "Canviar de dojo"
 
 msgid "That is the house password, and everyone knows it. Pick one only you know."
 msgstr "Aquesta és la contrasenya per defecte del dojo i fins i tot els cinturons blancs la coneixen. Tria'n una que només sàpigues tu."
+
+msgid "That photo is too large (3 MB at most)."
+msgstr "La foto és massa gran (3 MB com a màxim)."
+
+msgid "The photo could not be uploaded. Please try again."
+msgstr "No s'ha pogut pujar la foto. Torna-ho a provar."
 
 msgid "This link is invalid or has expired."
 msgstr "Aquest enllaç no és vàlid o ha caducat."
@@ -207,6 +345,9 @@ msgstr "Propers esdeveniments"
 
 msgid "Your password"
 msgstr "La teva contrasenya"
+
+msgid "or drag and drop · JPG, PNG, GIF"
+msgstr "o arrossega i deixa anar · JPG, PNG, GIF"
 
 msgid "total"
 msgstr "total"
