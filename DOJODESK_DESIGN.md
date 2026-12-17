@@ -28,6 +28,9 @@ choice: **port the old dark look**. Replaces the 2026-07 light/red draft, which 
   `tests/test_dojodesk_i18n.py` fails on a missing translation or a stale `.mo`. The switcher lists
   English, Español, Català (original order); messages the engine passes as `error` are shown with
   `_(error)` and listed under `ENGINE_MESSAGES`.
+- **Karate voice (Alex, 2026-12-17):** where the engine's message has a theatre joke (password
+  rules), DojoDesk rewords it in karate terms in all three languages (`DOJO_VOICE`; English through
+  its own small `translations/en` catalog). Plain messages stay plain.
 - Client-specific words (HDKI, Ranai) never in templates: they come from the dojo record or Runes.
 
 ## Character

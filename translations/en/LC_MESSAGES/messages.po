@@ -1,0 +1,30 @@
+# English translations for DojoDesk.
+# Copyright (C) 2026 ORGANIZATION
+# This file is distributed under the same license as the DojoDesk project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: DojoDesk VERSION\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-17 07:47+0100\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: en\n"
+"Language-Team: en <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+msgid "Password must be at least 8 characters."
+msgstr "Password must be at least 8 characters. There are no shortcuts in the dojo."
+
+msgid "Password must mix letters and numbers, like a good ensemble."
+msgstr "Password must mix letters and numbers, like kihon and kata."
+
+msgid "That is the house password, and everyone knows it. Pick one only you know."
+msgstr "That is the dojo's default password, and even the white belts know it. Pick one only you know."
+
